@@ -306,6 +306,14 @@ log("검증 — 실행 전후 매장 저장값이 같다 (직접 비교)", befor
 log("검증 — 시험 자료(test-)가 매장 저장소에 들어가지 않는다", !after.includes('"test-'));
 log("검증 — 기존 기술 · 신규 기술을 날짜별로 나눠 적는다",
   (await p.locator('[data-lineage="existing"] li').count()) >= 4 && (await p.locator('[data-lineage="new"] li').count()) >= 5 && /2026-08-18/.test(await text()) && /2026-12-10/.test(await text()));
+{
+  // 3차 — 기존 / 후속을 가르는 날은 공식 접수일(2026-10-19). 기존 기술마다 접수일 뒤 바뀐 것을 따로 적는다
+  const existing = await p.locator('[data-lineage="existing"] li').count();
+  const afterLines = await p.locator('[data-lineage="existing"] [data-after-receipt]').allInnerTexts();
+  log("검증 — 기존 기술은 공식 접수일(2026-10-19) 기준, 접수일 뒤 바뀐 것을 항목마다 따로 적는다",
+    (await p.locator('[data-receipt="2026-10-19"]').count()) === 1 && afterLines.length === existing && afterLines.filter((t) => /22ce8c3/.test(t)).length === 1,
+    `${afterLines.length}/${existing}항목 · 바뀐 것 ${afterLines.filter((t) => !/없음$/.test(t)).length}`);
+}
 const [vj] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /결과 JSON/ }).click()]);
 const rep2 = JSON.parse(readFileSync(await vj.path(), "utf8"));
 log("검증 결과 JSON — 기록 40건 이상 · 실패 0 · 입력/예상/실제 칸", rep2.records.length >= 40 && rep2.failed === 0 && rep2.records.every((r) => "input" in r && "expected" in r && "actual" in r && "pass" in r));

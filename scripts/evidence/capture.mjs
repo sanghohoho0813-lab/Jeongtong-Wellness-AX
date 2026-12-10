@@ -22,6 +22,10 @@
  *
  * evidence/ 는 .gitignore 에 있다 — 큰 그림 파일을 저장소에 쌓지 않는다.
  * 같은 명령으로 언제든 다시 만들 수 있다.
+ *
+ * 【3차 고도화 · 2026-12-10】 기술 검증 화면이 CASE 01 · 02 · 03 + 시험 E 로 바뀌어
+ * P0~P4(질문 셋 · CASE 셋 · 시험 E)를 더 찍고, 같은 화면을 A4 PDF(proof-A4.pdf)로도 남긴다.
+ * 예전 「같은 14일」 칸(#same-14)은 CASE 01 의 ②~④ 로 옮겨졌다.
  */
 import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -167,12 +171,23 @@ await wait(1200);
 if (!(await p.locator("[data-verify-banner]").count())) throw new Error("검증용 환경으로 들어가지 못했습니다");
 const dataset = await p.evaluate(() => JSON.parse(localStorage.getItem("jeongtong-ax-verify-v1") || "{}").verifyDataset ?? null);
 
-await capture("00", "proof-hub", "기술 검증 화면 (시험 A~D · CASE 바로가기)", "/proof", { top: true, detail: "#proof-env" });
+await capture("00", "proof-hub", "기술 검증 화면 — 질문 셋 · 검증 띠 · CASE 바로가기", "/proof", { top: true, detail: "#proof-env" });
+await capture("P0", "proof-questions", "기술 검증 화면 — 이 화면이 답하는 질문 셋", "/proof", { focus: "[data-case-index]" });
+await capture("P1", "proof-case01", "CASE 01 — 같은 미방문 기간인데 왜 관리 판단이 달라지는가 (여섯 단계)", "/proof#case-01", { focus: "#case-01" });
+await capture("P2", "proof-case02", "CASE 02 — 제품 제조조건과 고객 반응을 어떻게 연결하는가 (여섯 단계)", "/proof#case-02", { focus: "#case-02" });
+await capture("P3", "proof-case03", "CASE 03 — 개선 전후를 어떻게 검증하고 다음 개선업무에 반영하는가 (여섯 단계)", "/proof#case-03", { focus: "#case-03" });
+await capture("P4", "proof-test-e", "시험 E — 가상 고객 126명 · 방식별 틀린 판단(놓침 · 지나침)", "/proof#test-e", {
+  focus: "#test-e",
+  extra: [await responsive("P1-proof-case01-phone", "/proof", { width: 390, height: 844 }, "#case-01")],
+});
 
 // ─────────────────────────────────────────────────────────────
 // CASE 01 — 방문주기 · 판단근거 · 후속업무
 // ─────────────────────────────────────────────────────────────
-await capture("03", "visit-cycle", "고객별 방문주기 분석 (같은 14일, 다른 판단)", "/proof#same-14", { focus: "#same-14" });
+await capture("03", "visit-cycle", "고객별 방문주기 분석 (같은 14일, 다른 판단 — 날짜만 볼 때 vs 고객마다 볼 때)", "/proof#case-01", {
+  focus: '#case-01 [data-case-step="2"]',
+  detail: '#case-01 [data-case-step="4"]',
+});
 
 await go("/customers/test-a-a01#judge", 1800);
 const judge = '[data-fold="detail-judge"]';
@@ -230,7 +245,7 @@ const vf = p.locator('[role="dialog"]').last();
 await vf.getByRole("textbox", { name: /왜 바꾸나요/ }).fill("검증용 예시 — 발효 기간 한 가지만 바꿔, 어느 조건 때문인지 따로 확인");
 await vf.getByRole("textbox", { name: "발효 기간 값" }).fill("12");
 await wait(400);
-await capture("01b", "version-register", "제품 제조 버전 등록 — 개선판 등록 창 (바뀐 점을 저장 전에 보여 줌)", "/rnd/versions/verify-ver-2 → 개선판 만들기", {
+await capture("01b", "version-register", "제품 제조 버전 등록 — 개선판 등록 창 (발효 기간 하나만 바꿈 → 「한 가지 조건만 바꾼 시험」)", "/rnd/versions/verify-ver-2 → 개선판 만들기", {
   detail: '[role="dialog"]',
   modal: true,
 });
@@ -264,7 +279,7 @@ await capture("07b", "discomfort-decision", "반복되는 고객 불편사항 �
 // ─────────────────────────────────────────────────────────────
 await go("/rnd/compare", 1500);
 await capture("06", "version-compare", "제조 버전별 고객 반응 비교 (나란히 보기 · 같은 고객 변화)", "/rnd/compare#cmp-table", { focus: "#cmp-table" });
-await capture("09a", "before-after", "제품 개선 전후 비교 — ① 바뀐 조건 ② 잣대 ③ 결과 ④ 할 일 (채택 전)", "/rnd/compare", { focus: "[data-compare-steps]" });
+await capture("09a", "before-after", "제품 개선 전후 비교 — ① 여러 조건 2가지 ② 기준 · 판단 어려운 점 다섯 ③ 나아졌나 / 무엇 때문인가 ④ 할 일 (채택 전)", "/rnd/compare", { focus: "[data-compare-steps]" });
 
 await go("/rnd", 1500);
 const gap = p.locator('[data-suggestion="version_gap"]').first();
@@ -319,6 +334,10 @@ await capture("10c", "version-history", "연구개발 이력 — v2 의 시험 �
 
 await go("/rnd/verify", 1800);
 await capture("10d", "rnd-verify", "연구개발 시험결과 — 제품 연구 검증 시나리오 기록", "/rnd/verify", { top: true });
+// 3차 — 기술 이력: 공식 접수일(2026-10-19) 전 기존 기술 · 접수일 뒤 바뀐 것 · 후속 고도화
+await capture("10e", "tech-lineage", "기술 이력 — 공식 접수일(2026-10-19) 기준 기존 기술 · 후속 고도화", "/rnd/verify#lineage", {
+  focus: "#lineage",
+});
 
 // ─────────────────────────────────────────────────────────────
 // 끝 — 실제 자료로 돌아가기 · 기록
@@ -327,11 +346,24 @@ await go("/proof", 900);
 await p.getByRole("button", { name: "실제 자료로 돌아가기" }).click();
 await wait(600);
 
+// 기술 검증 화면을 A4 로 — 브라우저의 「인쇄 → PDF 로 저장」 과 같은 결과
+await go("/proof", 1500);
+await p.setViewportSize({ width: 1440, height: 900 });
+await p.emulateMedia({ media: "print" });
+await p.pdf({
+  path: join(OUT, "proof-A4.pdf"),
+  format: "A4",
+  margin: { top: "12mm", bottom: "12mm", left: "10mm", right: "10mm" },
+  printBackground: true,
+});
+await p.emulateMedia({ media: "screen" });
+console.log("✓ proof-A4.pdf");
+
 const meta = {
   title: "정통대왕쑥뜸원 AX 기술검증 증빙 캡처",
   capturedAt: new Date().toISOString(),
   captureDate: today,
-  program: { verificationSuite: "AX 기술검증 2.0", gitCommit: commit, uncommittedChanges: dirty },
+  program: { verificationSuite: "AX 3차 고도화 · 최종 기술검증 (시험 A~E)", gitCommit: commit, uncommittedChanges: dirty },
   dataset: dataset ?? null,
   dataNote: "검증용 가상 자료(lib/env/verify-dataset.ts) — 실제 고객 자료와 분리, 연락처 없음, 서버로 보내지 않음",
   browser: `chromium (Playwright) · deviceScaleFactor 2`,

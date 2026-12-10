@@ -27,7 +27,7 @@ import {
   reportMarkdown,
   runVerification,
 } from "@/lib/rnd/verification/run";
-import { BASELINE, EXISTING_TECH, LineageItem, NEW_TECH } from "@/lib/rnd/lineage";
+import { BASELINE, EXISTING_TECH, LineageItem, NEW_TECH, RECEIPT } from "@/lib/rnd/lineage";
 import { RND_MODULE } from "@/lib/rnd/types";
 
 import { REAL_STORAGE_KEY } from "@/lib/env/verify-env";
@@ -96,6 +96,11 @@ function LineageTable({ items, tone }: { items: LineageItem[]; tone: "existing" 
           <p className="text-[0.875rem] text-ink-soft">{it.what}</p>
           <p className="font-mono text-[0.75rem] text-ink-sub">{it.where}</p>
           {it.lastChanged && <p className="text-[0.75rem] text-ink-sub">마지막 변경(이번 개발 전): {it.lastChanged}</p>}
+          {it.afterReceipt && (
+            <p className="text-[0.75rem] text-ink-sub" data-after-receipt>
+              {RECEIPT.label}({RECEIPT.date}) 뒤 바뀐 것: {it.afterReceipt}
+            </p>
+          )}
           {it.link && <p className="mt-0.5 text-[0.8125rem] font-bold text-aqua-800 dark:text-aqua-400">↳ {it.link}</p>}
         </li>
       ))}
@@ -297,16 +302,19 @@ export default function VerifyPage() {
           icon={<BookIcon className="h-4 w-4" />}
           tone="gray"
           eyebrow="날짜 · 버전별 구분"
-          hint="날짜와 커밋은 저장소 이력에서 확인한 값입니다. 기존 기술 파일은 이번 개발에서 고치지 않았습니다."
+          hint="날짜와 커밋은 저장소 이력에서 확인한 값입니다 (한국 시간). 기존 기술 파일은 이번 개발에서 고치지 않았습니다."
         >
           기술 이력
         </SectionTitle>
-        <p className="mb-2 text-[0.875rem] font-bold text-ink-soft">
-          기존 신청기술 구현사항 — 기준점 {BASELINE.date} · {BASELINE.commit} ({BASELINE.label})
+        <p className="mb-2 text-[0.875rem] font-bold text-ink-soft" data-receipt={RECEIPT.date}>
+          기존 기술 — {RECEIPT.label} {RECEIPT.date} 전에 커밋된 것
         </p>
         <LineageTable items={EXISTING_TECH} tone="existing" />
         <p className="mb-2 mt-5 text-[0.875rem] font-bold text-ink-soft">
-          이번에 새로 더한 것 — {RND_MODULE.name} {RND_MODULE.version} · {RND_MODULE.since}
+          {RECEIPT.label} 뒤 후속 고도화 (최근) — {RND_MODULE.name} {RND_MODULE.version} · {RND_MODULE.since}
+        </p>
+        <p className="mb-2 text-[0.75rem] text-ink-sub">
+          시작 기준점 {BASELINE.date} · {BASELINE.commit} ({BASELINE.label}). 접수일부터 그 사이 커밋은 화면 · 입력 편의 개선(UI/UX 6~8차)이었고 판단 엔진은 바뀌지 않았습니다.
         </p>
         <LineageTable items={NEW_TECH} tone="new" />
       </Card>
