@@ -1,0 +1,889 @@
+{
+  "module": {
+    "name": "제품 연구 연계",
+    "version": "1.0",
+    "since": "2026-12-10"
+  },
+  "runAt": "2026-12-10T07:57:52.363Z",
+  "dataset": {
+    "label": "시험용 가상 데이터",
+    "customers": 8,
+    "visits": 22,
+    "versions": 2,
+    "idPrefix": "test-"
+  },
+  "steps": [
+    {
+      "no": 1,
+      "name": "제조조건 기록",
+      "summary": "v1 — 원료 2 · 규격 2 · 제조조건 2개 칸, 제조일 2026-09-01"
+    },
+    {
+      "no": 2,
+      "name": "고객 이용",
+      "summary": "10건 방문이 v1 에 연결 (고객 6명)"
+    },
+    {
+      "no": 3,
+      "name": "반응 수집",
+      "summary": "반응 9건 · 누락 1건 · 만족도 평균 3.11"
+    },
+    {
+      "no": 4,
+      "name": "개선 필요사항 분석",
+      "summary": "제안 2건 — 「너무 뜨거움」 반응이 반복됩니다 · 시험 제품 v1 / 불편을 말씀하신 고객 2명 — 다음 방문 전에 확인"
+    },
+    {
+      "no": 5,
+      "name": "실행업무 생성",
+      "summary": "승인 2건 → 개선 시험 1건 · 고객 후속 2건 (처리완료로 마감)"
+    },
+    {
+      "no": 6,
+      "name": "제품 개선",
+      "summary": "v2 제조(2026-10-10) — 쑥 40g → 35g · 발효 기간 7일 → 10일"
+    },
+    {
+      "no": 7,
+      "name": "전후 비교",
+      "summary": "v1 3 → v2 4.33 (개선 후가 더 좋음) · 같은 고객 5명 중 5명 좋아짐"
+    }
+  ],
+  "records": [
+    {
+      "id": "S1-1",
+      "group": "scenario",
+      "step": 1,
+      "title": "개선 전 버전(v1)의 배합 · 규격 · 제조조건이 칸별로 남는다",
+      "input": "v1 — 쑥 40g · 특제 반죽 300g / 무게 340g · 크기 20cm / 발효 7일 · 건조 10일 · 제조일 2026-09-01",
+      "expected": {
+        "ingredients": 2,
+        "spec": 2,
+        "conditions": 2,
+        "madeAt": "2026-09-01"
+      },
+      "actual": {
+        "ingredients": 2,
+        "spec": 2,
+        "conditions": 2,
+        "madeAt": "2026-09-01"
+      },
+      "pass": true
+    },
+    {
+      "id": "S1-2",
+      "group": "scenario",
+      "step": 1,
+      "title": "다음 버전 이름은 v2 로 매겨진다",
+      "input": "같은 제품에 v1 하나",
+      "expected": "v2",
+      "actual": "v2",
+      "pass": true
+    },
+    {
+      "id": "S2-1",
+      "group": "scenario",
+      "step": 2,
+      "title": "방문 기록마다 사용 제품 버전이 이어진다",
+      "input": "1~10번 방문 (고객 6명) — 전부 v1",
+      "expected": {
+        "visits": 10,
+        "customers": 6,
+        "linkedToV1": 10
+      },
+      "actual": {
+        "visits": 10,
+        "customers": 6,
+        "linkedToV1": 10
+      },
+      "basis": "표 1~10번 · 고객 1~6",
+      "pass": true
+    },
+    {
+      "id": "S3-1",
+      "group": "scenario",
+      "step": 3,
+      "title": "반응 수집 — 표본 · 누락이 따로 세어진다",
+      "input": "1~10번 중 6번은 버전만 적고 반응은 비움",
+      "expected": {
+        "withReaction": 9,
+        "rated": 9,
+        "missingAny": 1
+      },
+      "actual": {
+        "withReaction": 9,
+        "rated": 9,
+        "missingAny": 1
+      },
+      "pass": true
+    },
+    {
+      "id": "S3-2",
+      "group": "scenario",
+      "step": 3,
+      "title": "만족도 평균 · 알맞음 비율 · 불편 비율",
+      "input": "만족도 3,3,2,4,2,3,4,3,4 · 온열감 5,4,5,3,5,4,3,4,3 · 「너무 뜨거움」 1·3·5·7번",
+      "expected": {
+        "satisfactionMean": 3.11,
+        "warmthRightShare": 0.3333,
+        "discomfortRate": 0.4444,
+        "tooHot": 4
+      },
+      "actual": {
+        "satisfactionMean": 3.11,
+        "warmthRightShare": 0.3333,
+        "discomfortRate": 0.4444,
+        "tooHot": 4
+      },
+      "basis": "28÷9=3.11 · 알맞음(3) 3건÷9=0.3333 · 불편 있는 방문 4÷반응 9=0.4444",
+      "pass": true
+    },
+    {
+      "id": "S4-1",
+      "group": "scenario",
+      "step": 4,
+      "title": "반복되는 불편 — 「너무 뜨거움」 하나만 후보로 뽑힌다",
+      "input": "분석일 2026-10-06 · 최근 60일 · 기준 3건 이상 + 20% 이상",
+      "expected": {
+        "kinds": [
+          "repeat_discomfort",
+          "customer_followup"
+        ],
+        "repeatId": "repeat:test-ver-1:too_hot",
+        "hit": 4,
+        "n": 9,
+        "missing": 1
+      },
+      "actual": {
+        "kinds": [
+          "repeat_discomfort",
+          "customer_followup"
+        ],
+        "repeatId": "repeat:test-ver-1:too_hot",
+        "hit": 4,
+        "n": 9,
+        "missing": 1
+      },
+      "basis": "너무 뜨거움 4/9=44% ≥ 20% · 냄새 1건 < 3건",
+      "pass": true
+    },
+    {
+      "id": "S4-2",
+      "group": "scenario",
+      "step": 4,
+      "title": "고객 후속 — 최근 30일 마지막 방문에 불편을 말씀하신 분만",
+      "input": "고객별 마지막 방문: 1(9.20 뜨거움) · 2(9.25) · 3(10.1) · 4(10.5) · 5(9.12 만족 2·뜨거움) · 6(9.15 반응 없음)",
+      "expected": {
+        "customers": [
+          "test-cus-1",
+          "test-cus-5"
+        ],
+        "visits": [
+          "test-vis-07",
+          "test-vis-05"
+        ]
+      },
+      "actual": {
+        "customers": [
+          "test-cus-1",
+          "test-cus-5"
+        ],
+        "visits": [
+          "test-vis-07",
+          "test-vis-05"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "id": "S4-3",
+      "group": "scenario",
+      "step": 4,
+      "title": "제안 문장에 의학적 판단 표현이 없다",
+      "input": "④단계 제안 2건의 제목 · 근거 · 실행 · 주의 문장",
+      "expected": [],
+      "actual": [],
+      "pass": true
+    },
+    {
+      "id": "S5-1",
+      "group": "scenario",
+      "step": 5,
+      "title": "제품 제안을 승인하면 개선 시험 기록이 생긴다",
+      "input": "「너무 뜨거움」 반복 제안 → 승인",
+      "expected": {
+        "versionId": "test-ver-1",
+        "outcome": "running",
+        "purpose": "반죽 두께나 쑥 양을 줄인 시험품을 만들어 온열감을 같은 방법으로 비교",
+        "linked": true
+      },
+      "actual": {
+        "versionId": "test-ver-1",
+        "outcome": "running",
+        "purpose": "반죽 두께나 쑥 양을 줄인 시험품을 만들어 온열감을 같은 방법으로 비교",
+        "linked": true
+      },
+      "pass": true
+    },
+    {
+      "id": "S5-2",
+      "group": "scenario",
+      "step": 5,
+      "title": "고객 제안을 승인하면 고객마다 후속 업무(판단근거 · 실행업무)가 생긴다",
+      "input": "후속 확인 제안 → 승인",
+      "expected": {
+        "count": 2,
+        "customers": [
+          "test-cus-1",
+          "test-cus-5"
+        ],
+        "status": [
+          "open",
+          "open"
+        ],
+        "hasReason": true
+      },
+      "actual": {
+        "count": 2,
+        "customers": [
+          "test-cus-1",
+          "test-cus-5"
+        ],
+        "status": [
+          "open",
+          "open"
+        ],
+        "hasReason": true
+      },
+      "pass": true
+    },
+    {
+      "id": "S5-3",
+      "group": "scenario",
+      "step": 5,
+      "title": "승인 전에는 아무것도 반영되지 않는다 (결정 기록만 남는 보류와 구분)",
+      "input": "같은 제안을 「보류」",
+      "expected": {
+        "trial": false,
+        "followups": 0,
+        "status": "rejected"
+      },
+      "actual": {
+        "trial": false,
+        "followups": 0,
+        "status": "rejected"
+      },
+      "pass": true
+    },
+    {
+      "id": "S6-1",
+      "group": "scenario",
+      "step": 6,
+      "title": "개선 전 → 개선 후 바뀐 조건이 자동으로 대조된다",
+      "input": "v2 = v1 에서 쑥 40→35g · 발효 기간 7→10일만 변경",
+      "expected": [
+        "쑥 40g → 35g",
+        "발효 기간 7일 → 10일"
+      ],
+      "actual": [
+        "쑥 40g → 35g",
+        "발효 기간 7일 → 10일"
+      ],
+      "pass": true
+    },
+    {
+      "id": "S6-2",
+      "group": "scenario",
+      "step": 6,
+      "title": "v1 을 「사용 종료」 로 바꾸면 변경 이력이 한 줄 쌓인다",
+      "input": "v1 상태 현재 사용 → 사용 종료",
+      "expected": {
+        "fields": [
+          "상태"
+        ],
+        "details": [
+          "상태 현재 사용 → 사용 종료"
+        ]
+      },
+      "actual": {
+        "fields": [
+          "상태"
+        ],
+        "details": [
+          "상태 현재 사용 → 사용 종료"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "id": "S7-1",
+      "group": "scenario",
+      "step": 7,
+      "title": "버전별 표본 · 기간 · 누락",
+      "input": "1~22번 전체 · 비교일 2026-12-01",
+      "expected": {
+        "v1": {
+          "visits": 12,
+          "rated": 11,
+          "missing": 1,
+          "from": "2026-09-05",
+          "to": "2026-10-13"
+        },
+        "v2": {
+          "visits": 10,
+          "rated": 9,
+          "missing": 1,
+          "from": "2026-10-12",
+          "to": "2026-11-20"
+        }
+      },
+      "actual": {
+        "v1": {
+          "visits": 12,
+          "rated": 11,
+          "missing": 1,
+          "from": "2026-09-05",
+          "to": "2026-10-13"
+        },
+        "v2": {
+          "visits": 10,
+          "rated": 9,
+          "missing": 1,
+          "from": "2026-10-12",
+          "to": "2026-11-20"
+        }
+      },
+      "basis": "v1 = 1~10 + 21 · 22번(재고) / v2 = 11~20번 · 누락 6번 · 17번",
+      "pass": true
+    },
+    {
+      "id": "S7-2",
+      "group": "scenario",
+      "step": 7,
+      "title": "전후 비교 판정 — 개선 후가 더 좋음",
+      "input": "v1 만족도 33/11 · 불편 5/11 · v2 만족도 39/9 · 불편 1/9",
+      "expected": {
+        "a": 3,
+        "b": 4.33,
+        "satisfactionDiff": 1.33,
+        "discomfortRateDiff": -0.3434,
+        "verdict": "better"
+      },
+      "actual": {
+        "a": 3,
+        "b": 4.33,
+        "satisfactionDiff": 1.33,
+        "discomfortRateDiff": -0.3434,
+        "verdict": "better"
+      },
+      "basis": "3.00 → 4.33 (+1.33 ≥ 0.5) · 45% → 11% (−34%p ≥ 15%p)",
+      "pass": true
+    },
+    {
+      "id": "S7-3",
+      "group": "scenario",
+      "step": 7,
+      "title": "같은 고객의 반응 변화 — 두 버전을 모두 쓴 5명",
+      "input": "고객 1~5 (6 · 8번 고객은 한쪽 만족도가 없어 제외)",
+      "expected": {
+        "pairs": 5,
+        "improved": 5,
+        "same": 0,
+        "worse": 0,
+        "meanDiff": 1.3,
+        "diffs": [
+          1,
+          0.5,
+          2,
+          1,
+          2
+        ]
+      },
+      "actual": {
+        "pairs": 5,
+        "improved": 5,
+        "same": 0,
+        "worse": 0,
+        "meanDiff": 1.3,
+        "diffs": [
+          1,
+          0.5,
+          2,
+          1,
+          2
+        ]
+      },
+      "basis": "1: 3→4 · 2: 3.5→4 · 3: 2.5→4.5 · 4: 4→5 · 5: 2→4 → 평균 6.5÷5=1.3",
+      "pass": true
+    },
+    {
+      "id": "S7-4",
+      "group": "scenario",
+      "step": 7,
+      "title": "후속 업무 처리결과 → 그 뒤 방문 반응이 이어진다",
+      "input": "고객1 후속 10.7 처리 · 고객5 후속 10.8 처리",
+      "expected": [
+        {
+          "customer": "test-cus-1",
+          "before": 3,
+          "after": 4,
+          "afterVisit": "test-vis-11"
+        },
+        {
+          "customer": "test-cus-5",
+          "before": 2,
+          "after": 4,
+          "afterVisit": "test-vis-14"
+        }
+      ],
+      "actual": [
+        {
+          "customer": "test-cus-1",
+          "before": 3,
+          "after": 4,
+          "afterVisit": "test-vis-11"
+        },
+        {
+          "customer": "test-cus-5",
+          "before": 2,
+          "after": 4,
+          "afterVisit": "test-vis-14"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "S7-5",
+      "group": "scenario",
+      "step": 7,
+      "title": "비교일의 제안 — 버전 차이 1건 + 제조조건별 차이 2건(원인 단정 금지 주의 포함)",
+      "input": "v1(사용 종료) · v2 · 비교일 2026-12-01",
+      "expected": {
+        "kinds": [
+          "version_gap",
+          "condition_gap",
+          "condition_gap"
+        ],
+        "gapId": "gap:test-ver-1>test-ver-2:better",
+        "conditionLabels": [
+          "발효 기간",
+          "쑥"
+        ],
+        "confoundedCaution": 2
+      },
+      "actual": {
+        "kinds": [
+          "version_gap",
+          "condition_gap",
+          "condition_gap"
+        ],
+        "gapId": "gap:test-ver-1>test-ver-2:better",
+        "conditionLabels": [
+          "발효 기간",
+          "쑥"
+        ],
+        "confoundedCaution": 2
+      },
+      "basis": "사용 종료 버전은 반복 불편 제안에서 빠짐 · v2 너무 뜨거움 1건 < 3건 · 특제 반죽은 값이 같아 제외",
+      "pass": true
+    },
+    {
+      "id": "C1",
+      "group": "comparison",
+      "title": "버전 귀속 정확도 — 제조일로 짐작(기존) vs 방문 때 버전 기록(개선)",
+      "input": "22건 · v2 제조(10.10) 뒤에도 v1 재고를 쓴 방문 2건(21 · 22번)",
+      "expected": {
+        "legacy": "20/22",
+        "improved": "22/22"
+      },
+      "actual": {
+        "legacy": "20/22",
+        "improved": "22/22"
+      },
+      "basis": "기존 방식은 재고가 겹친 2건을 v2 로 잘못 넣는다",
+      "pass": true
+    },
+    {
+      "id": "C2",
+      "group": "comparison",
+      "title": "귀속 오류가 전후 차이를 흐린다 — 반응 값은 같고 버전 연결만 다르게",
+      "input": "같은 22건 · 같은 반응 값",
+      "expected": {
+        "legacyDiff": 0.89,
+        "improvedDiff": 1.33
+      },
+      "actual": {
+        "legacyDiff": 0.89,
+        "improvedDiff": 1.33
+      },
+      "basis": "기존: v1 28/9=3.11 · v2 44/11=4.00 → +0.89 / 개선: 3.00 → 4.33 → +1.33",
+      "pass": true
+    },
+    {
+      "id": "C3",
+      "group": "comparison",
+      "title": "「너무 뜨거움」 찾기 — 메모 낱말 검색(기존) vs 불편 칸(개선)",
+      "input": "실제 「너무 뜨거움」 6건 · 메모 표현 6가지 중 「뜨겁/뜨거」 가 든 것 3가지 · 「뜨거운 차」 메모 1건",
+      "expected": {
+        "legacy": {
+          "found": 3,
+          "wrong": 1,
+          "missed": 3
+        },
+        "improved": {
+          "found": 6,
+          "wrong": 0,
+          "missed": 0
+        }
+      },
+      "actual": {
+        "legacy": {
+          "found": 3,
+          "wrong": 1,
+          "missed": 3
+        },
+        "improved": {
+          "found": 6,
+          "wrong": 0,
+          "missed": 0
+        }
+      },
+      "basis": "이 표의 메모 문구에서 나온 값이다 — 현장 성과가 아니라, 자유 메모만으로는 표현이 달라지면 놓친다는 것을 보이는 시험",
+      "pass": true
+    },
+    {
+      "id": "C4",
+      "group": "comparison",
+      "title": "반응 누락을 셀 수 있는가",
+      "input": "반응을 묻지 않은 방문 2건(6 · 17번)",
+      "expected": {
+        "legacy": "구분 불가 — 빈 메모는 「문제 없음」 과 「안 물어봄」 이 같다",
+        "improved": {
+          "v1": 1,
+          "v2": 1
+        }
+      },
+      "actual": {
+        "legacy": "구분 불가 — 빈 메모는 「문제 없음」 과 「안 물어봄」 이 같다",
+        "improved": {
+          "v1": 1,
+          "v2": 1
+        }
+      },
+      "pass": true
+    },
+    {
+      "id": "C5",
+      "group": "comparison",
+      "title": "같은 고객의 전후 비교가 가능한가",
+      "input": "고객 1~5",
+      "expected": {
+        "legacyPairs": 0,
+        "improvedPairs": 5
+      },
+      "actual": {
+        "legacyPairs": 0,
+        "improvedPairs": 5
+      },
+      "pass": true
+    },
+    {
+      "id": "C6",
+      "group": "comparison",
+      "title": "기존 신청기술 보존 — 이용주기 · 우선순위 · 과제가 제품 연구 자료와 무관하게 같다",
+      "input": "같은 고객 8명 · 방문 22건, 반응 · 버전 연결 전과 후",
+      "expected": {
+        "identical": true,
+        "visitsUntouched": true
+      },
+      "actual": {
+        "identical": true,
+        "visitsUntouched": true
+      },
+      "pass": true
+    },
+    {
+      "id": "C7",
+      "group": "comparison",
+      "title": "기존 과제 처리결과 → 다시 오심 → 반응 (기존엔 끊겨 있던 고리)",
+      "input": "고객4 재방문 예약(10.18) · 고객6 부재(10.20)",
+      "expected": {
+        "handled": 2,
+        "revisited": 1,
+        "withReaction": 1,
+        "satisfactionMean": 5,
+        "daysToVisit": [
+          2,
+          null
+        ]
+      },
+      "actual": {
+        "handled": 2,
+        "revisited": 1,
+        "withReaction": 1,
+        "satisfactionMean": 5,
+        "daysToVisit": [
+          2,
+          null
+        ]
+      },
+      "basis": "고객4 다음 방문 10.20(16번, 만족 5) · 고객6 은 10.20 뒤 방문 없음",
+      "pass": true
+    },
+    {
+      "id": "K1",
+      "group": "core",
+      "title": "30일 재방문 — 판정 전(30일 안 지남)은 「안 오심」 으로 세지 않는다",
+      "input": "비교일 12.1 · v2 방문 10건 중 19번(11.5) · 20번(11.20)은 아직 30일 전",
+      "expected": {
+        "v1": {
+          "eligible": 12,
+          "returned": 10,
+          "pending": 0,
+          "rate": 0.8333
+        },
+        "v2": {
+          "eligible": 8,
+          "returned": 2,
+          "pending": 2,
+          "rate": 0.25
+        }
+      },
+      "actual": {
+        "v1": {
+          "eligible": 12,
+          "returned": 10,
+          "pending": 0,
+          "rate": 0.8333
+        },
+        "v2": {
+          "eligible": 8,
+          "returned": 2,
+          "pending": 2,
+          "rate": 0.25
+        }
+      },
+      "basis": "v1 안 오심: 5번(34일 뒤) · 21번 / v2 돌아옴: 11→18번 · 13→19번",
+      "pass": true
+    },
+    {
+      "id": "K2",
+      "group": "core",
+      "title": "판정 기준 경계 — 만족도 표본 4건이면 판단 보류, 5건부터 판정",
+      "input": "만족도 5점 4건 vs 3점 5건 / 5점 5건 vs 3점 5건",
+      "expected": [
+        "insufficient",
+        "better"
+      ],
+      "actual": [
+        "insufficient",
+        "better"
+      ],
+      "pass": true
+    },
+    {
+      "id": "K3",
+      "group": "core",
+      "title": "반복 불편 경계 — 2건은 아님 · 3건이라도 20% 미만이면 아님 · 3건 20% 이상이면 후보",
+      "input": "반응 10건 중 2건 / 반응 16건 중 3건(18.75%) / 반응 15건 중 3건(20%)",
+      "expected": [
+        false,
+        false,
+        true
+      ],
+      "actual": [
+        false,
+        false,
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "K4",
+      "group": "core",
+      "title": "엇갈림 판정 — 만족도는 올랐는데 불편도 늘면 「엇갈림」",
+      "input": "개선 전 만족 3점 5건·불편 0 / 개선 후 만족 4점 5건·불편 5건",
+      "expected": "mixed",
+      "actual": "mixed",
+      "pass": true
+    },
+    {
+      "id": "K5",
+      "group": "core",
+      "title": "같은 날 두 번 오신 것은 「다시 오심」 이 아니다",
+      "input": "같은 고객 · 같은 날 오전/오후 두 건 · 그 뒤 방문 없음 · 60일 경과",
+      "expected": {
+        "returned": 0,
+        "eligible": 2
+      },
+      "actual": {
+        "returned": 0,
+        "eligible": 2
+      },
+      "pass": true
+    },
+    {
+      "id": "E1",
+      "group": "exception",
+      "title": "제품도 반응도 하나 없는 첫날 — 멈추지 않고 빈 결과",
+      "input": "버전 0 · 방문 0 · 반응 0",
+      "expected": {
+        "suggestions": 0,
+        "visits": 0,
+        "mean": null
+      },
+      "actual": {
+        "suggestions": 0,
+        "visits": 0,
+        "mean": null
+      },
+      "pass": true
+    },
+    {
+      "id": "E2",
+      "group": "exception",
+      "title": "지워진 방문에 남은 반응 — 계산에서 빼고 따로 센다 (되돌리기를 위해 지우지 않음)",
+      "input": "반응 2건 중 1건의 방문이 삭제됨",
+      "expected": {
+        "rows": 1,
+        "orphan": 1
+      },
+      "actual": {
+        "rows": 1,
+        "orphan": 1
+      },
+      "pass": true
+    },
+    {
+      "id": "E3",
+      "group": "exception",
+      "title": "등록되지 않은 버전을 가리키는 반응 — 버전 「모름」 으로 두고 센다",
+      "input": "반응의 버전 id = 'test-ver-없음'",
+      "expected": {
+        "versionId": null,
+        "unknown": 1
+      },
+      "actual": {
+        "versionId": null,
+        "unknown": 1
+      },
+      "pass": true
+    },
+    {
+      "id": "E4",
+      "group": "exception",
+      "title": "범위 밖 값(만족도 7 · 온열감 0)은 평균에 넣지 않고 누락으로 센다",
+      "input": "만족도 7 · 온열감 0 · 모르는 불편 코드 'bad'",
+      "expected": {
+        "rated": 0,
+        "warmthRated": 0,
+        "discomforts": 0,
+        "missingSatisfaction": 1
+      },
+      "actual": {
+        "rated": 0,
+        "warmthRated": 0,
+        "discomforts": 0,
+        "missingSatisfaction": 1
+      },
+      "pass": true
+    },
+    {
+      "id": "E5",
+      "group": "exception",
+      "title": "상담 기록 · 앞날짜 방문은 제품 반응 계산에서 뺀다",
+      "input": "상담 1건(반응 있음) · 비교일 뒤 날짜의 방문 1건",
+      "expected": {
+        "rows": 0,
+        "future": 1
+      },
+      "actual": {
+        "rows": 0,
+        "future": 1
+      },
+      "pass": true
+    },
+    {
+      "id": "E6",
+      "group": "exception",
+      "title": "같은 방문에 반응이 두 번 적히면 나중 것을 쓴다",
+      "input": "1번 방문 — 12:00 만족 3, 13:00 만족 5",
+      "expected": {
+        "satisfaction": 5,
+        "duplicate": 1
+      },
+      "actual": {
+        "satisfaction": 5,
+        "duplicate": 1
+      },
+      "pass": true
+    },
+    {
+      "id": "E7",
+      "group": "exception",
+      "title": "반응이 0건인 새 버전과 비교 — 판단 보류",
+      "input": "v1(반응 11건) vs 방문 0건인 v3",
+      "expected": {
+        "verdict": "insufficient",
+        "reason": "만족도 표본 개선 전 11건 · 개선 후 0건 — 각각 5건 이상이어야 판정합니다"
+      },
+      "actual": {
+        "verdict": "insufficient",
+        "reason": "만족도 표본 개선 전 11건 · 개선 후 0건 — 각각 5건 이상이어야 판정합니다"
+      },
+      "pass": true
+    },
+    {
+      "id": "E8",
+      "group": "exception",
+      "title": "깨진 저장 자료를 읽어도 멈추지 않는다",
+      "input": "versions 에 id 없는 줄 · feedback 이 문자열 · decisions 가 null",
+      "expected": {
+        "versions": 1,
+        "feedback": 0,
+        "decisions": 0,
+        "products": 0
+      },
+      "actual": {
+        "versions": 1,
+        "feedback": 0,
+        "decisions": 0,
+        "products": 0
+      },
+      "pass": true
+    },
+    {
+      "id": "E9",
+      "group": "exception",
+      "title": "이미 후속 업무가 만들어진 방문으로는 다시 제안하지 않는다",
+      "input": "④단계와 같은 자료 + 그때 만든 후속 업무 2건",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "E10",
+      "group": "exception",
+      "title": "모든 제안 문장에 의학적 판단 표현이 없다",
+      "input": "제안 문장 30줄 · 금지어 치료 진단 효능 …",
+      "expected": [],
+      "actual": [],
+      "pass": true
+    },
+    {
+      "id": "E11",
+      "group": "exception",
+      "title": "시험용 가상 데이터는 표시가 붙어 있고 실행해도 같은 결과 (실제 자료와 분리)",
+      "input": "시험 자료의 모든 id · 두 번 실행",
+      "expected": {
+        "allPrefixed": true
+      },
+      "actual": {
+        "allPrefixed": true
+      },
+      "pass": true
+    }
+  ],
+  "passed": 41,
+  "failed": 0
+}

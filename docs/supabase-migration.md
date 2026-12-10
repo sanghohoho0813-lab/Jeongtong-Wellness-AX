@@ -51,6 +51,25 @@
 - **개인 화면**(`staff_display_settings`): 글자 크기, 테마.
   이건 반대로 사람마다 달라야 한다.
 
+### 1-B. 제품 연구 표 올리기 (2026-12-10 추가 · 제품 연구 연계 1.0)
+
+순서는 `schema.sql` → `portal.sql` → `auth-hardening.sql` → **`supabase/rnd.sql`**.
+기존 표는 하나도 고치지 않는다 — `visits` 에 칸을 더하지 않고 반응은 `rnd_visit_feedback` 에
+`visit_id` 로만 잇는다. 이 파일을 아직 올리지 않아도 앱은 그대로 동작하고, 제품 연구 자료만
+이 기기에 저장한다(제품 연구 화면 아래 「서버에 제품 연구 표가 아직 없어…」 로 알린다).
+
+만들어지는 것: `rnd_products` · `rnd_product_versions` · `rnd_trials` · `rnd_visit_feedback` ·
+`rnd_suggestion_decisions` · `rnd_followups`
+
+올린 뒤 확인할 것 (직원 · 관리자 계정 두 개로):
+
+1. 직원 계정으로 `rnd_visit_feedback` · `rnd_followups` 를 INSERT/UPDATE → **된다** (현장 입력).
+2. 직원 계정으로 `rnd_product_versions` · `rnd_trials` · `rnd_suggestion_decisions` 를 UPDATE → **거부**.
+3. 다른 지점 `branch_id` 로 여섯 표를 조회 → 0행.
+4. 고객(MY WELLNESS) 계정으로 여섯 표를 조회 → 0행 (정책이 없다).
+
+자세한 구조 · 검증은 `docs/rnd-tech-lineage.md`.
+
 ---
 
 ## 2. RLS가 실제로 막는지 확인 (건너뛰지 말 것)
