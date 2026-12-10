@@ -66,6 +66,15 @@ for (const no of ["01", "02", "03"]) {
     (await c.locator("[data-case-step]").count()) === 6 && (await c.locator("[data-case-conclusion]").count()) === 1 &&
     /현장 문제[\s\S]*기존 방식의 한계[\s\S]*데이터 입력[\s\S]*기술적 판단 과정[\s\S]*결과[\s\S]*후속 실행/.test(await c.innerText()));
 }
+{
+  // 언제 생긴 기술인가 — CASE 01 은 공식 접수일 전 기존 기술, 02 · 03 은 접수일 뒤 최근 고도화
+  const era = async (no) => (await p.locator(`[data-case="${no}"] [data-case-era]`).getAttribute("data-case-era")) || "";
+  const basis = async (no) => (await p.locator(`[data-case="${no}"] [data-case-era-basis]`).innerText()) || "";
+  const e = [await era("01"), await era("02"), await era("03")];
+  log("CASE 머리 — 01 기존 기술(접수일 2026-10-19 전) · 02 · 03 최근 고도화(접수일 뒤)",
+    e.join(",") === "existing,recent,recent" && /2026-10-19/.test(await basis("01")) && /2026-12-10/.test(await basis("02")) && /2026-12-10/.test(await basis("03")),
+    e.join(","));
+}
 const c1 = p.locator('[data-case="01"]');
 log("CASE 01 ② 날짜만 보면 두 분 다 연락 · 고객마다 보면 A01 연락 87점 / A02 아직 0점",
   (await c1.locator("[data-legacy-pair] li", { hasText: "연락" }).count()) === 2 &&

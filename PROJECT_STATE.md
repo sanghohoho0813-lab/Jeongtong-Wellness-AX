@@ -49,6 +49,10 @@ AX 코치의 실증 준비도 옆에도 같은 배지가 붙는다 — 시연 �
 | **제품 연구 연계 1.0 (2026-12-10) — 제조 버전(배합 · 규격 · 조건 · 방법 · 제조일자 · 사진 · 변경 이력) · 방문 기록 ↔ 사용 버전 · 고객 반응 · 버전별 반응/재방문 · 개선 전후 비교 · 규칙 제안 → 담당자 승인 → 시험 기록 · 고객 후속 업무** | **LIVE** (기기 저장) / **READY** (서버 — `supabase/rnd.sql` 미적용) | 성과 → 「제품 연구」 (ADMIN). 반응 자료 0건 — 제안은 실기록이 쌓여야 나온다. 기존 신청기술 파일 무변경. `docs/rnd-tech-lineage.md` |
 | **독립 검증 시나리오 (시험용 가상 데이터)** | **LIVE** | `/rnd/verify` · `npm run verify:rnd` → `docs/verification/` 41건 통과. 매장 저장소에 쓰지 않음 |
 | **AX 기술검증 2.0 (2026-12-10) — 검증용 가상 자료 환경 · 기술 검증 화면(시험 A~D 55건) · 판단 과정 ①~⑤ · CASE 02 8단계 흐름 · CASE 03 전후 비교 · 증빙 캡처 스크립트** | **LIVE** (기기 저장 · 서버로 안 보냄) | 성과 → 「기술 검증」(ADMIN). 실제 자료와 다른 칸, 탭마다 켬, 맨 위 띠 (D-75~79). `qa/proof.mjs` 60건 · `node scripts/evidence/capture.mjs` |
+| **AX 3차 고도화 · 최종 기술검증 (2026-12-10) — 시험 E(가상 고객 126명 · 아홉 상황 · 정답 선커밋 · 별도 채점 126/126) · A17 원인 분석(엔진 미변경, 보완안 시뮬레이션만) · 기술 검증 화면 재설계(질문 셋 · CASE 마다 여섯 단계 · A4 인쇄)** | **LIVE** | `/proof` (D-80 · 81 · 83). 기존 최선 39 → 복합조건 29 틀림. `npm run verify:field` |
+| **제품 시험 설계 — 한 가지 조건 / 여러 조건 구분 · 다섯 갈래(원료 배합 · 반죽 두께 · 제조방법 · 제품 규격 · 기타) · 판단하기 어려운 점 다섯** | **LIVE** | 개선판 등록 창 · `/rnd/compare` ② ③ (D-82). `lib/rnd/design.ts` |
+| **운영 준비 — 격리 로컬 Postgres 로 제품 연구 표 · 권한(RLS) · 저장/복원 · 재실행 시험** | **LIVE** (시험 도구) · 운영 DB **미적용** | `npm run db:verify` 11건 (D-84). 운영 적용은 승인 뒤 · `docs/operations-readiness.md` |
+| **기술 이력 — 공식 접수일(2026-10-19 KST) 기준 기존 / 후속** | **LIVE** | `/rnd/verify#lineage` · `docs/rnd-tech-lineage.md` (D-85). 판단 엔진의 접수일 뒤 변경 0 |
 | 지점(본점 → 직영 → 가맹 → 본사 통합) 화면 | **READY** | 구조만. 2호점 자료 없음 |
 | 이탈 예측(ML) · 알림톡 · 자동 예약 확정 · 결제 연동 | **NEXT** | RECOMMENDATIONS 참조. 시작 조건 전에는 하지 않는다 |
 
@@ -78,9 +82,12 @@ AX 코치의 실증 준비도 옆에도 같은 배지가 붙는다 — 시연 �
 | 문서 | 내용 |
 |---|---|
 | `PROJECT_SPEC.md` | 전략 잠금 — AX VERDICT · PRIMARY CONSTRAINT · KPI 계약 · SSOT · AI 방법 · 증명 계획 |
-| `DECISIONS.md` | 결정 — WHY · WHY NOT · REVISIT WHEN (D-75~79 AX 기술검증 2.0) |
+| `DECISIONS.md` | 결정 — WHY · WHY NOT · REVISIT WHEN (D-75~79 AX 기술검증 2.0 · D-80~85 3차 고도화) |
 | `RECOMMENDATIONS.md` | 지금 하지 않은 것 10건 + 시작 조건 (마친 것 2건) |
 | `QA_REPORT.md` | 이중 점수(전략 · 제품) · Red Team · 회귀 결과 |
 | `docs/ai-integration-review.md` | AI 연동 검토 — 붙이지 않은 이유 · 붙일 때의 조건 (D-78) |
 | `docs/verification/ax-2.0-results.*` | 비교시험 A~D 55건 — 입력 · 예상 · 실제 · 결과 (JSON · MD · CSV) |
+| `docs/verification/ax-3.0-*` | 시험 E 126명 — 사례표 · 정답표(선커밋) · 별도 채점 · 결과 · A17 원인 분석 |
+| `docs/operations-readiness.md` | 개발 · 시연 · 검증 · 운영 분리 · 권한 재검토 · 격리 DB 시험 · 입력 단계 |
+| `docs/rnd-tech-lineage.md` | 기술 이력 — 공식 접수일 기준 기존 / 후속 · 제품 연구 구조 · 미검증 |
 | `V1_4_FINAL_GAP_AUDIT.md` · `V1_2_GAP_AUDIT.md` | 이전 판 대조표 (참고) |

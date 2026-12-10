@@ -34,6 +34,7 @@ import {
   statsForVersion,
 } from "@/lib/rnd/analysis";
 import { CHANGE_KIND_LABELS, designOf, difficultiesOf, kindOf, twoAnswers } from "@/lib/rnd/design";
+import { RECEIPT } from "@/lib/rnd/lineage";
 import { DISCOMFORT_LABELS } from "@/lib/rnd/types";
 import type { CustomerFacts } from "@/lib/scoring/priority";
 import { DEFAULT_CARE_RULES } from "@/lib/types";
@@ -42,6 +43,9 @@ import { CARE_CASES } from "@/lib/verification/care-fixture";
 import { FIELD_CASES } from "@/lib/verification/field/cases";
 import type { FieldMethod, FieldReport } from "@/lib/verification/field/compare";
 import type { SuitesReport } from "@/lib/verification/suites";
+
+/** 「(공식 접수일 뒤)」 — 좁은 폰에서 「뒤」 만 다음 줄로 떨어지지 않게 띄어쓰기를 붙인다 */
+const afterReceipt = `(${RECEIPT.label} 뒤)`.replace(/ /g, "\u00a0");
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -83,6 +87,11 @@ export function Case01({
     <CaseBlock
       no="01"
       question="같은 미방문 기간인데 왜 관리 판단이 달라지는가?"
+      era={{
+        kind: "existing",
+        label: "기존 기술",
+        basis: `${RECEIPT.label}(${RECEIPT.date}) 전 구현 · 판단 엔진은 2026-08-19 이후 바뀌지 않음`,
+      }}
       conclusion={
         <>
           날짜 하나가 아니라 <u>그 고객의 평소 방문주기 · 예약일 · 이용권 · 신규 여부</u>를 함께 계산하기 때문입니다. 똑같이 14일째인
@@ -295,6 +304,7 @@ export function Case02({ s, report }: { s: Scenario; report: SuitesReport }) {
     <CaseBlock
       no="02"
       question="제품 제조조건과 고객 반응을 어떻게 연결하는가?"
+      era={{ kind: "recent", label: "최근 고도화", basis: `제품 연구 연계 · 2026-12-10 추가 ${afterReceipt}` }}
       conclusion={
         <>
           방문을 기록할 때 반응을 한 번 누르면, <u>그날 쓰던 제조 버전</u>에 자동으로 붙습니다. 같은 불편이 쌓이면 규칙에 따라 개선
@@ -435,6 +445,7 @@ export function Case03({ s, report }: { s: Scenario; report: SuitesReport }) {
     <CaseBlock
       no="03"
       question="개선 전후를 어떻게 검증하고 다음 개선업무에 반영하는가?"
+      era={{ kind: "recent", label: "최근 고도화", basis: `전후 비교 · 한 가지 조건 시험 구분 · 2026-12-10 추가 ${afterReceipt}` }}
       conclusion={
         <>
           미리 정한 기준으로 <u>「나아졌나?」 와 「무엇 때문인가?」 를 따로</u> 답합니다. 이번 {v1.label} → {v2.label} 은 「

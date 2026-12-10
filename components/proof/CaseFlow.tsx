@@ -10,9 +10,20 @@
  *
  * 꾸밈은 줄이고(카드 안에 카드를 겹치지 않음) 번호 · 화살표 · 좌우 비교 · 큰 숫자로 읽게 한다.
  * 종이(A4)로 뽑아도 같은 순서로 읽히도록 CASE 마다 새 쪽에서 시작한다.
+ *
+ * CASE 머리에 「언제 생긴 기술인가」 를 붙인다 (era) — 공식 접수일(lib/rnd/lineage.ts RECEIPT)
+ * 전에 있던 기존 기술인지, 그 뒤에 더한 최근 고도화인지를 심사자가 섞어 읽지 않게.
  */
 
 import { ReactNode } from "react";
+
+export interface CaseEra {
+  kind: "existing" | "recent";
+  /** 짧은 이름 — 「기존 기술」 · 「최근 고도화」 */
+  label: string;
+  /** 날짜 근거 한 줄 */
+  basis: string;
+}
 
 export const STEP_TITLES = ["현장 문제", "기존 방식의 한계", "데이터 입력", "기술적 판단 과정", "결과", "후속 실행"] as const;
 
@@ -20,11 +31,14 @@ export function CaseBlock({
   no,
   question,
   conclusion,
+  era,
   children,
   footer,
 }: {
   no: "01" | "02" | "03";
   question: string;
+  /** 언제 생긴 기술인가 — 공식 접수일 기준 */
+  era: CaseEra;
   /** 한 줄 결론 — 질문 바로 아래 */
   conclusion: ReactNode;
   children: ReactNode;
@@ -36,7 +50,22 @@ export function CaseBlock({
       data-case={no}
       className="proof-case scroll-mt-24 rounded-card bg-card px-4 py-5 shadow-card ring-1 ring-stone-line sm:px-7 sm:py-7 print:break-before-page"
     >
-      <p className="text-[0.875rem] font-extrabold tracking-[0.14em] text-aqua-700 dark:text-aqua-300">CASE {no}</p>
+      <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <span className="text-[0.875rem] font-extrabold tracking-[0.14em] text-aqua-700 dark:text-aqua-300">CASE {no}</span>
+        <span
+          data-case-era={era.kind}
+          className={
+            era.kind === "existing"
+              ? "rounded-full bg-deep-800 px-2.5 py-0.5 text-[0.8125rem] font-extrabold text-white print:bg-white print:text-ink print:ring-1 print:ring-deep-800"
+              : "rounded-full bg-amber-100 px-2.5 py-0.5 text-[0.8125rem] font-extrabold text-amber-900 ring-1 ring-amber-300 dark:bg-amber-900/40 dark:text-amber-100 dark:ring-amber-700 print:bg-white"
+          }
+        >
+          {era.label}
+        </span>
+        <span className="break-keep text-[0.8125rem] text-ink-sub" data-case-era-basis>
+          {era.basis}
+        </span>
+      </p>
       <h2 className="mt-1 break-keep text-[1.5rem] font-extrabold leading-snug text-ink sm:text-[1.875rem]">{question}</h2>
       <p
         className="mt-3 break-keep rounded-btn bg-deep-800 px-4 py-3 text-[1.0625rem] font-extrabold leading-snug text-white print:bg-white print:text-ink print:ring-2 print:ring-deep-800"
