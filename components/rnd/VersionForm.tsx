@@ -17,8 +17,9 @@ import { FormEvent, useMemo, useState } from "react";
 import ChoiceChips from "@/components/ui/ChoiceChips";
 import { Button, FieldLabel, FormActions, inputCls } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
-import { changeLine, diffVersions } from "@/lib/rnd/analysis";
+import { CHANGE_KIND_LABELS, designOf } from "@/lib/rnd/design";
 import { medicalTermsIn } from "@/lib/rnd/suggest";
+import { todayISO } from "@/lib/utils/date";
 import type { RndApi } from "@/lib/rnd/useRnd";
 import {
   ProductVersion,
@@ -69,7 +70,8 @@ export default function VersionForm({
   const [status, setStatus] = useState<VersionStatus>(
     mode === "edit" && base ? base.status : mode === "improve" ? "trial" : "active",
   );
-  const [madeAt, setMadeAt] = useState(mode === "edit" ? base?.madeAt ?? "" : "");
+  // 새로 만들 때는 대개 오늘 만든 것 — 오늘로 채워 두고 다르면 고친다 (입력 한 번 줄임)
+  const [madeAt, setMadeAt] = useState(mode === "edit" ? base?.madeAt ?? "" : todayISO());
   const [batchCode, setBatchCode] = useState(mode === "edit" ? base?.batchCode ?? "" : "");
   const [ingredients, setIngredients] = useState<ParamDraft[]>(() => toDrafts(base?.ingredients ?? []));
   const [spec, setSpec] = useState<ParamDraft[]>(() => toDrafts(base?.spec ?? []));
@@ -93,7 +95,9 @@ export default function VersionForm({
     }),
     [ingredients, spec, conditions],
   );
-  const changes = parent ? diffVersions(parent, draft).map(changeLine) : [];
+  // 바뀐 조건과 시험 설계(한 가지만 / 여러 가지) — 저장 전에 바로 보여 준다
+  const design = parent ? designOf(parent, { ...draft, method }) : undefined;
+  const changes = design ? design.changes.map((c) => c.line) : [];
   const medical = medicalTermsIn(`${purpose} ${method}`);
 
   const submit = (e: FormEvent) => {
@@ -111,7 +115,7 @@ export default function VersionForm({
       return;
     }
     if (mode === "improve" && changes.length === 0) {
-      setError("앞 버전과 바뀐 것이 없습니다 — 원료 배합 · 규격 · 제조조건 중 바꾼 칸을 고쳐 주세요");
+      setError("앞 버전과 바뀐 것이 없습니다 — 원료 배합 · 규격 · 제조조건 · 제조방법 중 바꾼 칸을 고쳐 주세요");
       return;
     }
     if (madeAt && !/^\d{4}-\d{2}-\d{2}$/.test(madeAt)) {
@@ -149,6 +153,9 @@ export default function VersionForm({
       {mode === "improve" && base && (
         <p className="rounded-btn bg-aqua-50 px-3 py-2 text-[0.875rem] font-bold text-aqua-800 ring-1 ring-aqua-100 dark:bg-aqua-400/10 dark:text-aqua-300">
           {rx.versionName(base.id)} 의 기록을 복사해 두었습니다. 바꾼 칸만 고치면 됩니다.
+          <span className="mt-0.5 block font-normal text-ink-soft">
+            한 번에 한 가지만 바꾸면 반응이 달라졌을 때 그 조건 때문인지 이어 볼 수 있습니다.
+          </span>
         </p>
       )}
 
@@ -279,14 +286,33 @@ export default function VersionForm({
       {parent && (
         <div data-version-diff className="rounded-btn bg-card-soft px-3 py-2.5 ring-1 ring-stone-line">
           <p className="eyebrow">{rx.versionName(parent.id)} 에서 바뀐 점</p>
-          {changes.length ? (
+          {design && design.type !== "none" && (
+            <p
+              className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[0.8125rem] font-extrabold ${
+                design.type === "single"
+                  ? "bg-aqua-50 text-aqua-800 ring-1 ring-aqua-100 dark:bg-aqua-400/10 dark:text-aqua-300"
+                  : "bg-gold-soft/60 text-ink ring-1 ring-gold/30"
+              }`}
+              data-trial-design={design.type}
+            >
+              {design.title}
+            </p>
+          )}
+          {design && design.changes.length ? (
             <ul className="mt-1 space-y-0.5 text-[0.875rem] font-bold text-ink">
-              {changes.map((c) => (
-                <li key={c}>· {c}</li>
+              {design.changes.map((c) => (
+                <li key={`${c.kind}-${c.label}`}>
+                  · {c.line} <span className="text-[0.75rem] font-bold text-ink-faint">{CHANGE_KIND_LABELS[c.kind]}</span>
+                </li>
               ))}
             </ul>
           ) : (
             <p className="mt-1 text-[0.875rem] text-ink-sub">아직 바뀐 칸이 없습니다.</p>
+          )}
+          {design?.type === "multi" && (
+            <p className="mt-1 text-[0.8125rem] leading-snug text-ink-sub">
+              여러 조건을 함께 바꾸면 반응이 달라져도 어느 것 때문인지 가릴 수 없습니다. 괜찮다면 그대로 등록해도 됩니다.
+            </p>
           )}
         </div>
       )}

@@ -190,6 +190,9 @@ log("개선판 — 「왜 바꾸나요」 없이 저장하면 막는다", /왜 �
 await d.getByRole("textbox", { name: /왜 바꾸나요/ }).fill("「너무 뜨거움」 반응이 반복되어 쑥 양을 줄여 봄");
 await d.getByRole("textbox", { name: "쑥 값" }).fill("35");
 log("개선판 — 바뀐 점을 저장 전에 보여 준다 (쑥 40g → 35g)", /쑥 40g → 35g/.test(await d.locator("[data-version-diff]").innerText()));
+log("개선판 — 한 칸만 바꾸면 「한 가지 조건만 바꾼 시험 — 원료 배합」 (3차)",
+  /한 가지 조건만 바꾼 시험 — 원료 배합/.test(await d.locator('[data-version-diff] [data-trial-design="single"]').innerText().catch(() => "")));
+log("개선판 — 제조일자는 오늘로 채워져 있다 (입력 한 번 줄임)", /^\d{4}-\d{2}-\d{2}$/.test(await d.locator('input[type="date"]').first().inputValue()));
 await d.getByRole("button", { name: "개선판 등록" }).click();
 await p.waitForTimeout(1200);
 s = await st();
@@ -273,6 +276,14 @@ t = await text();
 log("비교 — 표본 수 · 측정 기간 · 누락을 나란히", /만족도 기록 \(표본\)/.test(t) && /측정 기간/.test(t) && /만족도 누락/.test(t));
 log("비교 — 같은 고객 전후 (아직 없음이면 없다고)", (await p.locator('[data-pairs="0"]').count()) === 1);
 log("비교 — 여러 조건이 함께 바뀌면 경고 (지금은 쑥 하나라 경고 없음)", !/여러 조건이 함께 바뀌어/.test(t));
+const steps = p.locator("[data-compare-steps]");
+log("비교 ① — 「한 가지 조건만 바꾼 시험 — 원료 배합」 · 종류 칸 원료 배합", (await steps.locator('[data-trial-design="single"]').count()) === 1 &&
+  (await steps.locator('[data-change-kind="ingredients"]').count()) === 1);
+log("비교 ② — 판단하기 어려운 점 다섯 가지를 늘 보이고, 표본 부족에 걸린다",
+  (await steps.locator("[data-difficulty]").count()) === 5 && (await steps.locator('[data-difficulty="sample"][data-hit="1"]').count()) === 1);
+log("비교 ③ — 「나아졌나?」 판단 보류 · 「무엇 때문인가?」 원료 배합 하나 · 단정하지 않음",
+  /판단 보류/.test(await steps.locator('[data-answer="improved"]').innerText()) &&
+  /「원료 배합」 하나만 바뀌었습니다.*단정하지 않습니다/.test(await steps.locator('[data-answer="cause"]').innerText()));
 const [dlFile] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /근거 CSV/ }).click()]);
 const csvPath = await dlFile.path();
 const { readFileSync } = await import("node:fs");

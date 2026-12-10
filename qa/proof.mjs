@@ -124,8 +124,14 @@ await go(p, "/rnd/compare", 1300);
 const cs = p.locator("[data-compare-steps]");
 log("CASE 03 — ①②③④ 네 칸", (await cs.locator("[data-cmp-step]").count()) === 4);
 log("① 바뀐 조건 2줄 (쑥 · 발효 기간)", (await cs.locator("[data-cond-diff] tbody tr").count()) === 2 && /쑥/.test(await cs.locator("[data-cond-diff]").innerText()));
-log("② 잣대 — 표본 · 만족도 · 불편 기준을 넘고, 조건 여럿은 주의",
-  (await cs.locator('[data-crit="ok"]').count()) === 3 && (await cs.locator('[data-crit="warn"]').count()) === 1);
+log("① 여러 조건을 함께 바꾼 시험 — 2가지 (원료 배합 · 기타 제조조건)", (await cs.locator('[data-trial-design="multi"]').count()) === 1 &&
+  /여러 조건을 함께 바꾼 시험 — 2가지/.test(await cs.locator('[data-trial-design="multi"]').innerText()));
+log("② 잣대 — 만족도 · 불편 기준을 넘는다", (await cs.locator('[data-crit="ok"]').count()) === 2);
+log("② 판단하기 어려운 점 다섯 가지 — 표본 충분, 걸리는 것은 「여러 조건」 하나",
+  (await cs.locator("[data-difficulty]").count()) === 5 && (await cs.locator('[data-difficulty][data-hit="1"]').count()) === 1 &&
+  (await cs.locator('[data-difficulty="multi"][data-hit="1"]').count()) === 1);
+log("③ 「나아졌나?」 와 「무엇 때문인가?」 를 따로 — 원인은 가릴 수 없다",
+  /개선 후가 더 좋음/.test(await cs.locator('[data-answer="improved"]').innerText()) && /가릴 수 없습니다/.test(await cs.locator('[data-answer="cause"]').innerText()));
 log("③ 같은 고객 5명 중 5명 좋아짐", /5\s*\/ 5명 좋아짐/.test(await cs.locator("[data-pair-summary]").innerText()));
 const needs = await cs.locator('[data-cmp-step="action"]').innerText();
 log("④ 이어진 결정 · 시험 기록 · 더 확인할 것 (남은 불편 · 진행 중 시험)", /이 개선을 시작한 결정/.test(needs) && /너무 뜨거움/.test(needs) && /진행 중인 시험/.test(needs));
