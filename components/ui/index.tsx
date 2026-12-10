@@ -333,13 +333,17 @@ const TASK_STATUS_TONE: Record<TaskStatus, { label: string; tone: BadgeTone }> =
 };
 
 /**
- * AI 추천 등급 — Priority Score를 숫자로 노출하지 않고 행동 단계로 표시한다.
+ * 관리 우선도 등급 — Priority Score를 숫자로 노출하지 않고 행동 단계로 표시한다.
  * (점수 계산 로직은 그대로, 표기만 등급으로 변환)
+ *
+ * 【AX 기술검증 2.0 · 2026-12-10】 예전 이름은 「AI 추천」 이었다. 값은 정해진
+ * 규칙(lib/scoring/priority.ts)으로 계산되고 언어모델은 붙어 있지 않아,
+ * AI 처럼 읽히는 이름을 「관리 우선도」 로 바꿨다. 등급 기준(60 · 35)은 그대로.
  */
 export function recommendLevel(score: number) {
   if (score >= 60)
     return {
-      label: "AI 추천 · 우선",
+      label: "관리 우선도 · 높음",
       short: "우선 연락",
       chip: "bg-gradient-to-r from-red-500 to-danger text-white",
       text: "text-danger-text",
@@ -348,14 +352,14 @@ export function recommendLevel(score: number) {
     };
   if (score >= 35)
     return {
-      label: "AI 추천 · 관리",
+      label: "관리 우선도 · 보통",
       short: "관리 권장",
       chip: "bg-gradient-to-r from-amber-400 to-warn text-white",
       text: "text-warn-text",
       rail: "rgb(var(--c-warn-text))",
     };
   return {
-    label: "AI 추천 · 관찰",
+    label: "관리 우선도 · 관찰",
     short: "관찰",
     chip: "bg-gradient-to-r from-aqua-650 to-deep-700 text-white",
     text: "text-aqua-700",
@@ -363,7 +367,7 @@ export function recommendLevel(score: number) {
   };
 }
 
-/** AI 추천 등급 칩 (관리 대상일 때만 사용) */
+/** 관리 우선도 등급 칩 (관리 대상일 때만 사용) */
 export function RecommendBadge({
   score,
   compact = false,
@@ -371,7 +375,7 @@ export function RecommendBadge({
   score: number;
   /**
    * 목록의 한 줄처럼 자리가 빠듯한 곳에서는 등급만 한 글자로 줄인다.
-   * ("AI 추천 · 우선" 여덟 자가 자리를 다 먹어 정작 왜 챙겨야 하는지가
+   * (「관리 우선도 · 높음」 아홉 자가 자리를 다 먹어 정작 왜 챙겨야 하는지가
    *  잘려 나갔다 — 이유 쪽이 더 쓸모 있다)
    */
   compact?: boolean;
@@ -386,7 +390,7 @@ export function RecommendBadge({
       {compact ? (
         <>
           {/* 폰에서만 줄여 쓴다 — 자리가 넉넉하면 원래 이름이 더 분명하다 */}
-          <span className="sm:hidden">{r.label.replace("AI 추천 · ", "")}</span>
+          <span className="sm:hidden">{r.short}</span>
           <span className="hidden sm:inline">{r.label}</span>
         </>
       ) : (

@@ -55,7 +55,8 @@ describe("비교시험 A · B · C · D", () => {
       const dir = join(process.cwd(), "docs", "verification");
       mkdirSync(dir, { recursive: true });
       const base = `ax-${AX_VERIFY.version}`;
-      const { rnd: _rnd, ...slim } = report;
+      // 1차 검증 원본(rnd)은 따로 보존돼 있어 이 파일에서는 뺀다
+      const slim = { ...report, rnd: undefined };
       writeFileSync(join(dir, `${base}-results.json`), JSON.stringify(slim, null, 2) + "\n");
       writeFileSync(join(dir, `${base}-records.csv`), recordsCsv(report) + "\r\n");
       writeFileSync(join(dir, `${base}-test-a-methods.csv`), careMethodsCsv(report) + "\r\n");

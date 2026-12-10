@@ -49,10 +49,10 @@ log("탭을 누르면 제품 연구 화면", /\/rnd$/.test(p.url()) && (await p.
 let t = await text();
 log("처음 — 「v1 등록」 안내 네 단계가 보인다", /이렇게 시작합니다/.test(t) && /v1 로 등록/.test(t));
 log("처음 — 제안이 없으면 없다고 말한다 (지어내지 않는다)", (await p.locator("[data-no-suggestions]").count()) === 1);
-await p.locator("#rnd-suggestions").getByRole("button", { name: "AI READY" }).click();
+await p.locator("#rnd-suggestions").getByRole("button", { name: "계산 기준" }).click();
 await p.waitForTimeout(200);
 t = await p.locator("#rnd-suggestions").innerText();
-log("AI READY — 규칙 기준 · 담당자 승인 · 몸 상태를 판단하지 않음을 밝힌다", /담당자가 승인해야/.test(t) && /몸 상태나 효과는 판단하지 않습니다/.test(t), t.replace(/\s+/g, " ").slice(0, 90));
+log("계산 기준 — 규칙 기준 · 담당자 승인 · 몸 상태를 판단하지 않음을 밝힌다", /담당자가 승인해야/.test(t) && /몸 상태나 효과는 판단하지 않습니다/.test(t), t.replace(/\s+/g, " ").slice(0, 90));
 
 // ── 2. v1 등록 ──
 await p.locator("[data-new-version]").click();

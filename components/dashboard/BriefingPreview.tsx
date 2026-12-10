@@ -113,7 +113,7 @@ export default function BriefingPreview() {
             </span>
             <span className="min-w-0">
               <span className="sm:hidden">실행 브리핑</span>
-              <span className="hidden sm:inline">AI 고객관리 · 오늘의 실행 브리핑</span>
+              <span className="hidden sm:inline">AX 고객관리 · 오늘의 실행 브리핑</span>
             </span>
           </h2>
         </Hint>

@@ -21,7 +21,7 @@
  */
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import StaffBand, { BandStat, bandPrimary } from "@/components/layout/StaffBand";
 import { Badge, Button, Card, SectionTitle } from "@/components/ui";
 import { ChevronRightIcon, DownloadIcon, FlaskIcon, UsersIcon } from "@/components/ui/icons";
@@ -30,7 +30,9 @@ import { useStore } from "@/lib/data/store";
 import { downloadFile } from "@/lib/utils/export";
 import { useToast } from "@/components/ui/toast";
 import { CARE_CASES } from "@/lib/verification/care-fixture";
-import { careCustomerId } from "@/lib/verification/care-compare";
+import { careCaseFacts, careCustomerId } from "@/lib/verification/care-compare";
+import JudgementPanel from "@/components/customers/JudgementPanel";
+import { DEFAULT_CARE_RULES } from "@/lib/types";
 import {
   AX_VERIFY,
   SuitesReport,
@@ -97,6 +99,16 @@ export default function ProofPage() {
       downloadFile(`ax-verification-${stamp}.md`, suitesMarkdown(report), "text/markdown;charset=utf-8"),
   };
 
+  /* CASE 01 — 「안 오신 날」 이 같은 두 분. 시험 A 의 가상 고객을 같은 판단 화면으로 */
+  const pair = useMemo(
+    () =>
+      (["A01", "A02"] as const).map((code) => {
+        const c = CARE_CASES.find((x) => x.code === code)!;
+        return { code, purpose: c.purpose, facts: careCaseFacts(c) };
+      }),
+    [],
+  );
+
   const composite = report?.care.methods.find((m) => m.key === "composite");
   const best = report?.care.methods.find((m) => m.key === report.care.bestFixed);
 
@@ -159,7 +171,8 @@ export default function ProofPage() {
       </p>
 
       {/* ── 실제 화면으로 확인 ── */}
-      <Card data-proof-env={verifyEnv ? "on" : "off"}>
+      <Card id="proof-env">
+        <div data-proof-env={verifyEnv ? "on" : "off"}>
         <SectionTitle
           icon={<UsersIcon className="h-4 w-4" />}
           tone="teal"
@@ -212,12 +225,34 @@ export default function ProofPage() {
             ))}
           </ol>
         )}
+        </div>
+      </Card>
+
+      {/* ── CASE 01 · 같은 14일, 다른 판단 ── */}
+      <Card id="same-14">
+        <SectionTitle
+          tone="aqua"
+          eyebrow="CASE 01 · 고객마다 다른 방문주기"
+          hint="두 분 모두 마지막 방문 뒤 14일째입니다. 날짜만 보면 같은 고객이지만, 평소 주기 · 예정일을 함께 보면 판단이 갈립니다. 실제 고객 화면의 「판단 과정」 과 같은 계산입니다."
+        >
+          같은 14일, 다른 판단
+        </SectionTitle>
+        <div className="grid gap-4 xl:grid-cols-2">
+          {pair.map((x) => (
+            <div key={x.code} className="rounded-card bg-card-soft p-4 ring-1 ring-stone-line" data-pair={x.code}>
+              <p className="mb-2 text-[0.8125rem] font-bold leading-snug text-ink-sub">
+                <b className="font-mono text-ink">검증고객 {x.code}</b> · {x.purpose}
+              </p>
+              <JudgementPanel facts={x.facts} rules={DEFAULT_CARE_RULES} compact />
+            </div>
+          ))}
+        </div>
       </Card>
 
       {report && composite && best && (
         <>
           {/* ── 시험 A ── */}
-          <Card id="test-a" data-proof-test-a>
+          <Card id="test-a">
             <SectionTitle
               tone="aqua"
               eyebrow="CASE 01 · 시험 A"
@@ -272,7 +307,7 @@ export default function ProofPage() {
           </Card>
 
           {report.expectationFixes.length > 0 && (
-            <Card data-expectation-fixes>
+            <Card id="expectation-fixes">
               <SectionTitle tone="gray" eyebrow="숨기지 않음">
                 실행 뒤 고친 예상값
               </SectionTitle>
@@ -293,7 +328,7 @@ export default function ProofPage() {
           {(Object.keys(report.suites) as SuiteKey[]).map((k) => {
             const s = report.suites[k];
             return (
-              <Card key={k} id={`suite-${k}`} data-suite={k}>
+              <Card key={k} id={`suite-${k}`}>
                 <SectionTitle
                   tone={SUITE_TONE[k]}
                   hint={s.what}

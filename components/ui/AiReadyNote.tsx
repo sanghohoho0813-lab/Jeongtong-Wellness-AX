@@ -65,7 +65,7 @@ export default function AiReadyNote({
         className="tap-line inline-flex items-center gap-1 rounded-full bg-aqua-50 px-2 py-0.5 text-[0.6875rem] font-extrabold tracking-wide text-aqua-800 ring-1 ring-aqua-200 transition-colors hover:bg-aqua-100"
       >
         <SparkIcon className="h-3 w-3 shrink-0" />
-        AI READY
+        계산 기준
       </button>
 
       {open && (

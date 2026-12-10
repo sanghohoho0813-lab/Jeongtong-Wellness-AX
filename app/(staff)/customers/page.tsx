@@ -301,12 +301,12 @@ export default function CustomersPage() {
             <>
               {" · "}
               <span className="text-deep-800 dark:text-aqua-700">
-                AI 추천 {priorityCount}명
+                우선 관리 {priorityCount}명
               </span>
             </>
           )}
         </p>
-        {/* 'AI 추천' 이 무엇으로 계산되는지 — 라벨 바로 옆에서 밝힌다 */}
+        {/* '우선 관리' 가 무엇으로 계산되는지 — 라벨 바로 옆에서 밝힌다 */}
         {priorityCount > 0 && (
           <AiReadyNote subject="priority" className="mt-2" />
         )}

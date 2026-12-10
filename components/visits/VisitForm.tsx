@@ -743,7 +743,7 @@ export default function VisitForm({
             time={nextManageTime}
             recommended={
               recommendation.date
-                ? { date: recommendation.date, label: "AI 추천일" }
+                ? { date: recommendation.date, label: "추천 방문일" }
                 : undefined
             }
             onChange={(d, t) => {
@@ -767,7 +767,7 @@ export default function VisitForm({
               >
                 <span className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-aqua-500" />
                 <span>
-                  <b className="font-bold text-aqua-800 dark:text-aqua-400">AI 추천일</b>
+                  <b className="font-bold text-aqua-800 dark:text-aqua-400">추천 방문일</b>
                   {" · "}
                   {recommendation.basis}
                 </span>
@@ -777,7 +777,7 @@ export default function VisitForm({
                 data-rec-state="changed"
                 className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-btn bg-card-soft px-3 py-2 ring-1 ring-stone-line"
               >
-                <span className="text-[0.8125rem] font-bold text-ink-sub">AI 추천일</span>
+                <span className="text-[0.8125rem] font-bold text-ink-sub">추천 방문일</span>
                 <span className="nowrap-num text-sm font-extrabold text-deep-800 dark:text-aqua-700">
                   {formatDateKr(recommendation.date)}
                 </span>

@@ -153,7 +153,7 @@ export function DateTimePanel({
                 : "bg-aqua-50 text-aqua-800 ring-1 ring-aqua-100 hover:bg-aqua-100"
             }`}
           >
-            {recommended.label ?? "AI 추천일"}
+            {recommended.label ?? "추천 방문일"}
           </button>
         )}
         {QUICK.map((q) => {

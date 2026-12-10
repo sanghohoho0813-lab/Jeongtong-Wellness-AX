@@ -59,6 +59,9 @@ import AiReadyNote from "@/components/ui/AiReadyNote";
 import { PREFERENCE_CATEGORY_LABELS } from "@/lib/types";
 import { Fold } from "@/components/ui/Fold";
 import { rememberCustomer } from "@/lib/ui/recent";
+/* AX 기술검증 2.0 · CASE 01 (2026-12-10) — 입력 → 기준 → 결과 → 할 일 → 처리 후 변화 */
+import JudgementPanel from "@/components/customers/JudgementPanel";
+import { GaugeIcon } from "@/components/ui/icons";
 
 export default function CustomerDetailPage() {
   const params = useParams<{ id: string }>();
@@ -74,6 +77,7 @@ export default function CustomerDetailPage() {
     removeVisit,
     restoreVisit,
     briefingTasks,
+    taskOverrides,
     settings,
     canSeePhone, privacyMode } = useStore();
   const toast = useToast();
@@ -136,6 +140,11 @@ export default function CustomerDetailPage() {
   const recommendation = recommendNextManageDate(facts, settings.careRules);
   // AX 매출기회 — Priority Score 와 별개로 계산된 파생 판정
   const opportunity = opportunityById.get(c.id);
+  // 이 고객의 처리 기록 (완료 · 보류) — 판단 과정의 「처리 후 변화」 칸
+  const handled = taskOverrides
+    .filter((t) => t.customerId === c.id && (t.status === "done" || t.status === "hold"))
+    .sort((a, b) => (b.statusChangedAt ?? b.date).localeCompare(a.statusChangedAt ?? a.date))
+    .slice(0, 3);
 
   return (
     <div>
@@ -386,7 +395,7 @@ export default function CustomerDetailPage() {
             )}
           </button>
           <div className="stat-cell min-w-0">
-            <p className="text-[0.8125rem] font-bold text-ink-sub">AI 추천</p>
+            <p className="text-[0.8125rem] font-bold text-ink-sub">관리 우선도</p>
             <p
               className={`mt-1.5 truncate text-2xl font-extrabold ${
                 derived.priorityScore > 0
@@ -518,6 +527,19 @@ export default function CustomerDetailPage() {
                   : `판단 근거 ${insight.reasons.length - 3}개 더 보기`}
               </button>
             )}
+            {/* 요약 → 풀이: 아래 「판단 과정」 을 펴서 보여 준다 */}
+            <button
+              type="button"
+              data-open-judge
+              onClick={() => {
+                const box = document.querySelector('[data-fold="detail-judge"]');
+                box?.dispatchEvent(new Event("fold:open"));
+                box?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className="tap-line mt-1.5 block text-[0.875rem] font-extrabold text-aqua-700 underline-offset-4 hover:underline"
+            >
+              점수가 어떻게 나왔나 — 판단 과정 보기
+            </button>
           </div>
 
           {/*
@@ -544,6 +566,28 @@ export default function CustomerDetailPage() {
           </div>
           )}
         </div>
+
+        {/*
+          판단 과정 (CASE 01) — 위 AX Insight 가 「무엇을 봤나」 의 요약이면,
+          여기는 「입력된 자료 → 판단 기준 → 점수 → 할 일 → 처리 후 변화」 의 풀이다.
+          평소에는 접어 두고, 펴 두면 그 기기에서 펴진 채로 연다. #judge 로 바로 연다.
+        */}
+        <Fold
+          id="detail-judge"
+          anchor="judge"
+          icon={<GaugeIcon className="h-[1.1rem] w-[1.1rem]" />}
+          title="판단 과정"
+          badge={derived.priorityScore > 0 ? `${derived.priorityScore}점` : "해당 없음"}
+          hint="어떤 기록을 보고 · 어떤 기준에 걸려 · 몇 점이 되어 · 무슨 일을 하게 됐는지"
+        >
+          <JudgementPanel
+            facts={facts}
+            rules={settings.careRules}
+            task={task}
+            history={handled}
+            staff={staff}
+          />
+        </Fold>
 
         {/*
           지금 이 고객에게 할 일.
@@ -1125,7 +1169,7 @@ export default function CustomerDetailPage() {
           time={c.nextManageTime}
           recommended={
             recommendation.date
-              ? { date: recommendation.date, label: "AI 추천일" }
+              ? { date: recommendation.date, label: "추천 방문일" }
               : undefined
           }
           onChange={(date, time) =>

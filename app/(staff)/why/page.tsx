@@ -511,8 +511,9 @@ export default function WhyAxPage() {
           collapsible
         >
           <p>
-            화면 곳곳에 <Ui>AI 추천</Ui>, <Ui>AX Insight</Ui> 라고 적혀
-            있습니다. 지금 그 값을 만드는 것이 무엇인지 정확히 적어 둡니다.
+            화면 곳곳의 <Ui>관리 우선도</Ui>, <Ui>AX Insight</Ui> 값을 지금
+            무엇이 만드는지 정확히 적어 둡니다. (예전에는 「AI 추천」 이라고
+            적었지만, 규칙으로 계산하는 값이라 이름을 바꿨습니다.)
           </p>
           <DocCompare
             before={{
@@ -536,7 +537,7 @@ export default function WhyAxPage() {
           />
           <p>
             지금 붙어 있는 것은 규칙입니다. 언어모델은 연결되어 있지 않습니다.
-            화면에서 <Ui>AI READY</Ui> 를 누르시면 그 자리마다 무엇으로
+            화면에서 <Ui>계산 기준</Ui> 을 누르시면 그 자리마다 무엇으로
             계산했는지 그대로 나옵니다.
           </p>
           <DocQuote tone="violet">
