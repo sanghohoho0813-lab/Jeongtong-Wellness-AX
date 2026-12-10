@@ -108,9 +108,48 @@ log("방문도 검증 칸에만", JSON.parse(await raw(VERIFY)).visits.length ==
 await go(p, "/rnd", 1300);
 t = await text();
 log("CASE 02 — 제품 연구 화면이 가상 버전 v1 · v2 로 열린다", /v1/.test(t) && /v2/.test(t) && (await p.locator("[data-verify-banner]").count()) === 1);
+const step = async (n) => {
+  const el = p.locator(`[data-flow-step="${n}"]`);
+  return { state: await el.getAttribute("data-state"), text: (await el.innerText()).replace(/\s+/g, " ") };
+};
+log("CASE 02 — 여덟 단계가 모두 보인다", (await p.locator("[data-rnd-flow] [data-flow-step]").count()) === 8);
+let s1 = await step(1), s5 = await step(5), s6 = await step(6), s7 = await step(7), s8 = await step(8);
+log("1 제조조건 등록 — 버전 2개", s1.state === "done" && /2\s*개 버전/.test(s1.text), s1.text);
+log("5 개선 과제 생성 — 승인으로 생긴 시험 1 · 후속 2", /3\s*건/.test(s5.text) && /시험 1 · 후속 2/.test(s5.text), s5.text);
+log("6 담당자 검토 — 후속 2/2 처리 · 시험 결과 0/1 → 남은 일 있음", s6.state === "waiting" && /2\/3/.test(s6.text), s6.text);
+log("7 제품 개선 — v1 → v2 · 바뀐 칸 2개", s7.state === "done" && /v1 → v2 · 바뀐 칸 2개/.test(s7.text), s7.text);
+log("8 결과 비교 — 만족도 3.0→4.3", s8.state === "done" && /3\.0→4\.3/.test(s8.text), s8.text);
+
 await go(p, "/rnd/compare", 1300);
-t = await text();
-log("CASE 03 — 전후 비교에 같은 고객 변화가 보인다", /같은 고객/.test(t));
+const cs = p.locator("[data-compare-steps]");
+log("CASE 03 — ①②③④ 네 칸", (await cs.locator("[data-cmp-step]").count()) === 4);
+log("① 바뀐 조건 2줄 (쑥 · 발효 기간)", (await cs.locator("[data-cond-diff] tbody tr").count()) === 2 && /쑥/.test(await cs.locator("[data-cond-diff]").innerText()));
+log("② 잣대 — 표본 · 만족도 · 불편 기준을 넘고, 조건 여럿은 주의",
+  (await cs.locator('[data-crit="ok"]').count()) === 3 && (await cs.locator('[data-crit="warn"]').count()) === 1);
+log("③ 같은 고객 5명 중 5명 좋아짐", /5\s*\/ 5명 좋아짐/.test(await cs.locator("[data-pair-summary]").innerText()));
+const needs = await cs.locator('[data-cmp-step="action"]').innerText();
+log("④ 이어진 결정 · 시험 기록 · 더 확인할 것 (남은 불편 · 진행 중 시험)", /이 개선을 시작한 결정/.test(needs) && /너무 뜨거움/.test(needs) && /진행 중인 시험/.test(needs));
+log("④ 아직 표준 채택 전", (await cs.locator('[data-standard="not-yet"]').count()) === 1);
+log("원인 · 효과를 단정하지 않는다", /단정하지 않고/.test(await cs.innerText()) && !/치료|효능|완치/.test(await cs.innerText()));
+
+// 비교 결과 제안 승인 → 시험 기록 → 결과 「채택」 → 표준 채택 (시험 D 흐름을 화면에서)
+await go(p, "/rnd", 1300);
+const gap = p.locator('[data-suggestion="version_gap"]').first();
+log("비교 결과 제안(버전 차이)이 승인을 기다린다", (await gap.count()) === 1);
+await gap.getByRole("button", { name: "승인", exact: true }).click();
+await p.getByRole("button", { name: "승인하고 반영" }).click();
+await p.waitForTimeout(600);
+s5 = await step(5);
+log("승인하면 과제가 하나 늘어난다 (시험 2)", /시험 2 · 후속 2/.test(s5.text), s5.text);
+const newTrial = p.locator("#rnd-trials li[data-trial]").first();
+await newTrial.getByRole("button", { name: "결과 적기 · 고치기" }).click();
+await p.waitForTimeout(400);
+await p.locator('[data-field="trial-outcome"]').getByRole("radio", { name: "채택", exact: true }).click();
+await p.getByRole("button", { name: "고친 내용 저장" }).click();
+await p.waitForTimeout(600);
+await go(p, "/rnd/compare", 1300);
+log("시험 결과 「채택」 → 비교 화면에 표준 채택 표시", (await p.locator('[data-standard="adopted"]').count()) === 1, await p.locator("[data-standard]").innerText().catch(() => ""));
+log("제품 연구 기록도 검증 칸에만", JSON.parse(await raw(VERIFY)).rnd.trials.length === 2 && (await raw(REAL)) === real0);
 
 // ── 5. 탭마다 따로 · 돌아가기 ──
 const p2 = await ctx.newPage();

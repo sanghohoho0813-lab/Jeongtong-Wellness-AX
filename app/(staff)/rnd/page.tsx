@@ -62,6 +62,8 @@ import {
   VERSION_STATUS_LABELS,
 } from "@/lib/rnd/types";
 import FollowupList from "@/components/rnd/FollowupList";
+/* AX 기술검증 2.0 · CASE 02 (2026-12-10) — 여덟 단계가 실제 기록으로 이어졌나 */
+import RndFlow from "@/components/rnd/RndFlow";
 import SuggestionCard from "@/components/rnd/SuggestionCard";
 import TrialForm from "@/components/rnd/TrialForm";
 import VersionForm from "@/components/rnd/VersionForm";
@@ -233,7 +235,7 @@ export default function RndPage() {
             <BandLink href="/rnd/compare" ghost>
               개선 전후 비교
             </BandLink>
-            <BandLink href="/rnd/verify" ghost>
+            <BandLink href="/proof" ghost>
               기술 검증
             </BandLink>
           </>
@@ -271,6 +273,21 @@ export default function RndPage() {
               <PlusIcon className="h-4 w-4" /> v1 등록하기
             </Button>
           </div>
+        </Card>
+      )}
+
+      {/* 여덟 단계 — 버전이 하나라도 있을 때 (없으면 위 「이렇게 시작합니다」 가 그 자리) */}
+      {rx.rnd.versions.length > 0 && (
+        <Card id="flow">
+          <SectionTitle
+            icon={<RefreshIcon className="h-4 w-4" />}
+            tone="teal"
+            eyebrow="제조 → 반응 → 개선 → 비교"
+            hint="단계마다 숫자는 저장된 기록을 센 값입니다. 사람이 처리할 일이 남은 단계는 금색, 아직 기록이 없는 단계는 회색입니다. 누르면 그 기록으로 갑니다."
+          >
+            개선이 실제 기록으로 이어졌나
+          </SectionTitle>
+          <RndFlow rx={rx} />
         </Card>
       )}
 

@@ -37,6 +37,8 @@ import {
 } from "@/lib/rnd/analysis";
 import { useRnd } from "@/lib/rnd/useRnd";
 import { DISCOMFORT_LABELS, RND_MODULE } from "@/lib/rnd/types";
+/* AX 기술검증 2.0 · CASE 03 (2026-12-10) — 바꾼 것 → 잣대 → 결과 → 이어진 업무 */
+import CompareSteps from "@/components/rnd/CompareSteps";
 import {
   DiscomfortList,
   DistRows,
@@ -232,6 +234,7 @@ export default function ComparePage() {
 
           {cmp && va && vb && sa && sb && (
             <>
+              <CompareSteps rx={rx} va={va} vb={vb} sa={sa} sb={sb} cmp={cmp} />
               <Card id="cmp-table">
                 <SectionTitle
                   icon={<ChartIcon className="h-4 w-4" />}

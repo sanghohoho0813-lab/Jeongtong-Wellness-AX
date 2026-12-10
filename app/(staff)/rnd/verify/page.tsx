@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import StaffBand, { BandStat, bandPrimary } from "@/components/layout/StaffBand";
 import { Badge, Button, Card, SectionTitle } from "@/components/ui";
-import { BookIcon, CheckIcon, ChevronLeftIcon, DownloadIcon, FlaskIcon } from "@/components/ui/icons";
+import { BookIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, FlaskIcon } from "@/components/ui/icons";
 import { downloadFile, toCsv } from "@/lib/utils/export";
 import {
   CHECK_GROUP_LABELS,
@@ -181,6 +181,15 @@ export default function VerifyPage() {
           </div>
         )}
       </StaffBand>
+
+      <Link
+        href="/proof"
+        data-proof-link
+        className="flex items-center gap-2 rounded-card bg-aqua-50 px-4 py-3 text-[0.9375rem] font-bold text-aqua-800 ring-1 ring-aqua-200 hover:bg-aqua-100 dark:bg-aqua-400/10 dark:text-aqua-300"
+      >
+        이 화면은 제품 연구 1차 검증입니다. 고객관리 판단 비교(시험 A)까지 묶은 시험 A~D 는 「기술 검증」 화면에 있습니다
+        <ChevronRightIcon className="ml-auto h-4 w-4 shrink-0" />
+      </Link>
 
       <p
         role="note"
