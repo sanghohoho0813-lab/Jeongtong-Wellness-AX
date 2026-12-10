@@ -12,7 +12,8 @@
     "qa": "node qa/run.mjs",
     "verify:rnd": "RND_REPORT=1 vitest run lib/rnd/verification",
     "verify:ax": "AX_REPORT=1 vitest run lib/verification/suites",
-    "verify:field": "FIELD_REPORT=1 vitest run lib/verification/field"
+    "verify:field": "FIELD_REPORT=1 vitest run lib/verification/field",
+    "db:verify": "bash scripts/db/verify.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.3",

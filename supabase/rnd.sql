@@ -19,6 +19,10 @@
 --
 -- 사진은 지금 jsonb 안에 줄인 JPEG(data URL)로 둔다. 사진이 많아지면
 -- Storage 버킷으로 옮긴다 (RECOMMENDATIONS 참조).
+--
+-- 두 번 돌려도 안전하다 (3차 · 2026-12-10): 표는 if not exists, 정책은
+-- drop policy if exists 뒤에 다시 만든다. 격리 DB 시험(npm run db:verify)이
+-- 두 번 올려 보고 자료 · 권한이 그대로인지 확인한다.
 -- =========================================================
 
 create table if not exists rnd_products (
@@ -131,35 +135,45 @@ alter table rnd_suggestion_decisions  enable row level security;
 alter table rnd_followups             enable row level security;
 
 -- 제조 기록 : 조회는 같은 지점, 변경은 ADMIN
+drop policy if exists rnd_products_read on rnd_products;
 create policy rnd_products_read on rnd_products for select
   using (branch_id = current_branch_id());
+drop policy if exists rnd_products_write on rnd_products;
 create policy rnd_products_write on rnd_products for all
   using (branch_id = current_branch_id() and is_admin())
   with check (branch_id = current_branch_id() and is_admin());
 
+drop policy if exists rnd_versions_read on rnd_product_versions;
 create policy rnd_versions_read on rnd_product_versions for select
   using (branch_id = current_branch_id());
+drop policy if exists rnd_versions_write on rnd_product_versions;
 create policy rnd_versions_write on rnd_product_versions for all
   using (branch_id = current_branch_id() and is_admin())
   with check (branch_id = current_branch_id() and is_admin());
 
+drop policy if exists rnd_trials_read on rnd_trials;
 create policy rnd_trials_read on rnd_trials for select
   using (branch_id = current_branch_id());
+drop policy if exists rnd_trials_write on rnd_trials;
 create policy rnd_trials_write on rnd_trials for all
   using (branch_id = current_branch_id() and is_admin())
   with check (branch_id = current_branch_id() and is_admin());
 
+drop policy if exists rnd_decisions_read on rnd_suggestion_decisions;
 create policy rnd_decisions_read on rnd_suggestion_decisions for select
   using (branch_id = current_branch_id());
+drop policy if exists rnd_decisions_write on rnd_suggestion_decisions;
 create policy rnd_decisions_write on rnd_suggestion_decisions for all
   using (branch_id = current_branch_id() and is_admin())
   with check (branch_id = current_branch_id() and is_admin());
 
 -- 현장 입력 : 같은 지점 직원 모두 R/W
+drop policy if exists rnd_feedback_all on rnd_visit_feedback;
 create policy rnd_feedback_all on rnd_visit_feedback for all
   using (branch_id = current_branch_id())
   with check (branch_id = current_branch_id());
 
+drop policy if exists rnd_followups_all on rnd_followups;
 create policy rnd_followups_all on rnd_followups for all
   using (branch_id = current_branch_id())
   with check (branch_id = current_branch_id());

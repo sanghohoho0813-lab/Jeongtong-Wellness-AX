@@ -70,6 +70,15 @@
 
 자세한 구조 · 검증은 `docs/rnd-tech-lineage.md`.
 
+**3차 (2026-12-10) — 운영에 올리기 전에 격리 DB 로 먼저 확인할 수 있다.**
+
+- `npm run db:verify`
+  - 임시 폴더에 빈 Postgres 를 띄우고(네트워크 포트 없음) 위 네 파일을 순서대로 올립니다.
+  - 그 위에서 위 1~4 와 저장/복원 · upsert · 다시 올리기를 시험한 뒤 지웁니다.
+  - 운영 · 개발 Supabase 에는 접속하지 않습니다.
+- `rnd.sql` 은 이제 두 번 돌려도 안전합니다(정책마다 `drop policy if exists`).
+- 결과와 남은 확인은 `docs/operations-readiness.md`.
+
 ---
 
 ## 2. RLS가 실제로 막는지 확인 (건너뛰지 말 것)

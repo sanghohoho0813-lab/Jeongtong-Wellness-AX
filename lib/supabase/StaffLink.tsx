@@ -239,7 +239,10 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
             sb,
             who.branchId,
             rndRef.current,
-            (next) => updateRnd(() => next),
+            // 받는 사이에 검증용 환경으로 바뀌었으면 서버 자료를 가상 자료 칸에 들이지 않는다
+            (next) => {
+              if (!verifyRef.current) updateRnd(() => next);
+            },
             rndSent.current,
             { isAdmin: admin },
           );
