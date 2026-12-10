@@ -265,14 +265,16 @@ log(
 );
 
 /* 갈 곳이 하나뿐인 화면에는 탭을 그리지 않는다 (장식이 된다)
-   — 2026-12-10 「성과」 에 「제품 연구」 가 들어와 탭이 둘이 됐다. 하나뿐인 묶음은 이제 「더보기」 */
+   — 2026-12-10 「성과」 에 「제품 연구」 가 들어와 탭이 둘이 됐다. 하나뿐인 묶음은 이제 「더보기」
+   — 같은 날 AX 기술검증 2.0 의 「기술 검증」 이 셋째 탭으로 들어왔다. 셋을 넘기지 않는다 */
 await go(pc, "/more", 1400);
 log("갈 곳이 하나인 화면에는 탭을 그리지 않는다 (더보기)", (await tabsOf(pc).count()) === 0);
 await go(pc, "/analytics", 1400);
 log(
-  "'성과' 묶음 탭이 둘이다 (AX 도입성과 · 제품 연구)",
-  (await tabsOf(pc).count()) === 2 &&
-    (await pc.locator('[data-section-tabs] a[href="/rnd"]').count()) === 1,
+  "'성과' 묶음 탭이 셋이다 (AX 도입성과 · 제품 연구 · 기술 검증)",
+  (await tabsOf(pc).count()) === 3 &&
+    (await pc.locator('[data-section-tabs] a[href="/rnd"]').count()) === 1 &&
+    (await pc.locator('[data-section-tabs] a[href="/proof"]').count()) === 1,
 );
 
 // ═══ 4. 내려온 화면이 전부 살아 있다 ══════════════════════════
