@@ -62,6 +62,22 @@
 `lib/scoring/priority.ts` · `insight.ts` · `opportunity.ts` · `metrics.ts` 는 **고치지 않았다**
 (`git diff e0fd26d -- lib/scoring` 비어 있음).
 
+### 1-D. 개발 마감 — 현장 실증 도구 (접수일 뒤 · 커밋 `b1c661e` 2026-12-10 23:59 KST)
+
+제품 연구 연계와는 별개의 **실증용 기록 도구**다. 판단 엔진은 그대로 쓰고, 그 결과를 실제 매장 기록으로 다시 견주기 위해 보관만 더했다.
+
+| 무엇 | 구현 위치 |
+|---|---|
+| 그날 처음 열 때 두 명단을 한 번 저장 — 기존 방식(점검표 14일, 시험 E 의 `check14` 와 같은 규칙) · 시스템(챙길 고객 그대로) | `lib/pilot/legacy.ts` · `snapshot.ts` · `lib/data/store.tsx` |
+| 차이(둘 다 · 시스템만 · 기존만)와 양쪽 판단근거 · 할 일 | `lib/pilot/analysis.ts` (`diffDay`) · `/briefing/pilot` |
+| 직원이 남긴 결과 — 챙길 고객 처리완료에서 이어지거나, 기존 방식에만 있는 분은 실증 화면에서 한 번 누름 | `lib/pilot/state.ts` (`setOutcome` · `resultFromTask`) |
+| 고객의 「연락 원치 않음」 기록 · 다음부터 전화 단추 대신 안내 (순서 · 판단은 그대로) | `contactPrefs` · `components/customers/ContactPrefNotice.tsx` · `TaskCard.tsx` · `PassFollowUpCard.tsx` |
+| 하루 · 한 주 집계, 원본 · 일별 CSV (이름 · 연락처 · 메모 없음, 고객번호만) | `lib/pilot/analysis.ts` (`summarizeDay` · `summarizeWeeks` · `pilotCsv`) |
+| 서버 저장 (표 4개 + 지점 단위 RLS) — 운영 DB 미적용 | `supabase/pilot.sql` · `lib/supabase/pilot-mappers.ts` · `pilot-sync.ts` |
+
+결과는 직원이 누른 것만 센다. 실제 실증 결과는 아직 0건이다. 시험 E 의 오류 · 한계와 연구개발 계획은
+`docs/verification/ax-3.0-test-e-limits.md` 에 따로 적었다.
+
 ---
 
 ## 2. 연결 구조
@@ -160,3 +176,5 @@
 | 실제 매장 반응 자료 | 0건 | 실운영 기록이 쌓여야 제안이 나온다. 숫자를 미리 채우지 않았다 |
 | 판단 기준의 적정성 | 운영 규칙 | 실자료가 쌓이면 표본 · 차이 기준을 대표와 다시 정한다 |
 | 다른 지점(2호점) 간 비교 | 구조만 | 지점별 branch_id 로 나뉘지만 지점 간 비교 화면은 없음 |
+| `supabase/pilot.sql` (현장 실증 표) 운영 적용 | **운영 미적용 (승인 필요)** · 격리 DB 에서 확인 | `npm run db:verify` 23/23 (실증 5 · 운영 적용 도구 7 포함 — 확인 · 권한 시험 · 되돌리기 SQL 을 실제로 실행). 적용 순서 · 백업 · 권한 확인 · 되돌리기는 `docs/ops/supabase-apply-runbook.md` |
+| 현장 실증 결과 | 0건 | 실제 매장에서 실증을 켠 날부터 쌓인다. 두 기기가 같은 날 각각 처음 열면 먼저 저장된 명단을 남기고 직원 추가분만 합친다 (단위 시험) — 실서버 2기기 실측 없음 |

@@ -14,6 +14,7 @@
  */
 
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildScenarioPart, VERIFY_BRANCH_ID } from "@/lib/env/verify-dataset";
 import { EMPTY_RND } from "@/lib/rnd/types";
@@ -347,5 +348,141 @@ describe.skipIf(!SOCK)("격리 DB — 제품 연구 표 · 권한 · 저장/복�
     ).not.toThrow();
     for (const t of PILOT_TABLES) expect(count(t, "ownerA"), t).toBe(1);
     for (const t of PILOT_TABLES) expect(count(t, "ownerB"), t).toBe(0);
+  });
+
+  // ---------- 운영 적용 도구 (supabase/ops · docs/ops/supabase-apply-runbook.md) ----------
+  // 운영에서 사람이 SQL Editor 로 돌릴 파일을 그대로 이 격리 DB 에 돌려 본다.
+
+  const OPS = `${process.cwd()}/supabase/ops`;
+  /** SQL 파일을 관리자(postgres)로 통째로 실행하고 출력(칸은 |)을 돌려준다 */
+  function runFile(path: string, edit: (sql: string) => string = (x) => x): string {
+    return execFileSync(
+      PSQL,
+      ["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-h", SOCK!, "-p", PORT, "-U", "postgres", "-d", "postgres", "-f", "-"],
+      { encoding: "utf8", env: PG_ENV, input: edit(readFileSync(path, "utf8")), stdio: ["pipe", "pipe", "pipe"] },
+    ).trim();
+  }
+  const fingerprint = () => {
+    const line = runFile(`${OPS}/00-precheck.sql`)
+      .split("\n")
+      .find((l) => /^[0-9a-f]{32}\|[0-9a-f]{32}\|\d+$/.test(l));
+    expect(line, "기존 표 지문 줄").toBeTruthy();
+    return line!;
+  };
+  const verifyOk = () => runFile(`${OPS}/10-verify.sql`).split("\n").pop();
+  const exists = (t: string) => run(`select to_regclass('public.${t}') is not null;`, "super") === "t";
+  /** 권한 시험 — 자리표시 uuid 두 개를 가상 계정(대표 A · 직원 A)으로 바꿔 돌린다 */
+  const smoke = () =>
+    runFile(`${OPS}/20-rls-smoke.sql`, (sql) =>
+      sql
+        .replace(/admin_uid uuid := '0{8}-0{4}-0{4}-0{4}-0{12}'/, `admin_uid uuid := '${U.ownerA}'`)
+        .replace(/staff_uid uuid := '0{8}-0{4}-0{4}-0{4}-0{12}'/, `staff_uid uuid := '${U.staffA}'`),
+    );
+  const applyRepoSql = (name: string) =>
+    execFileSync(PSQL, ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-h", SOCK!, "-p", PORT, "-U", "postgres", "-d", "postgres", "-f", `${process.cwd()}/supabase/${name}.sql`], {
+      encoding: "utf8",
+      env: PG_ENV,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  let baseBefore = "";
+  const customersBefore = () => count("customers", "super");
+
+  it("16. 적용 전 확인(00-precheck)은 읽기만 하고, 표 29개 · 함수 둘 · 기존 표 지문을 보여 준다", () => {
+    const out = runFile(`${OPS}/00-precheck.sql`);
+    const tableRows = out.split("\n").filter((l) => /^[123]-(base|rnd|pilot)\|/.test(l));
+    expect(tableRows).toHaveLength(29);
+    for (const l of tableRows) expect(l, l).toMatch(/\|t\|[tf]$/);
+    // RLS 가 꺼진 표는 기존 본사 표(hqs) 하나뿐 — 30-hqs-rls.sql 승인 항목 (아래 22)
+    expect(tableRows.filter((l) => l.endsWith("|f"))).toEqual(["1-base|hqs|t|f"]);
+    expect(out).toMatch(/^current_branch_id\|t\|/m);
+    expect(out).toMatch(/^is_admin\|t\|/m);
+    baseBefore = fingerprint();
+    // 읽기 전용 트랜잭션 — 쓰기가 섞이면 실패한다
+    expect(() => runFile(`${OPS}/00-precheck.sql`, (sql) => sql.replace("rollback;", "create table _should_fail(x int);\nrollback;"))).toThrow(/read-only/);
+    expect(exists("_should_fail")).toBe(false);
+  });
+
+  it("17. 적용 뒤 확인(10-verify)은 새 표 열 개 ok 10/10", () => {
+    const out = runFile(`${OPS}/10-verify.sql`);
+    expect(out).not.toContain("CHECK");
+    expect(verifyOk()).toBe("10/10");
+  });
+
+  it("18. 계정별 권한 시험(20-rls-smoke)은 11/11 ok 이고, 시험 줄은 남지 않는다", () => {
+    const before = { days: count("pilot_days", "super"), products: count("rnd_products", "super"), out: count("pilot_outcomes", "super"), prefs: count("contact_prefs", "super"), fu: count("rnd_followups", "super") };
+    const out = smoke();
+    const rowsOut = out.split("\n").filter((l) => /^\d+\|/.test(l));
+    expect(rowsOut).toHaveLength(11);
+    for (const l of rowsOut) expect(l, l).toMatch(/\|t$/);
+    expect(out.split("\n").pop()).toBe("11/11");
+    expect({ days: count("pilot_days", "super"), products: count("rnd_products", "super"), out: count("pilot_outcomes", "super"), prefs: count("contact_prefs", "super"), fu: count("rnd_followups", "super") }).toEqual(before);
+    // 계정 id 를 넣지 않으면 시험하지 않고 멈춘다
+    expect(() => runFile(`${OPS}/20-rls-smoke.sql`)).toThrow(/계정 id/);
+    // 다른 지점 대표를 관리자로 넣으면 멈춘다 (같은 지점이 아님)
+    expect(() =>
+      runFile(`${OPS}/20-rls-smoke.sql`, (sql) =>
+        sql
+          .replace(/admin_uid uuid := '0{8}-0{4}-0{4}-0{4}-0{12}'/, `admin_uid uuid := '${U.ownerB}'`)
+          .replace(/staff_uid uuid := '0{8}-0{4}-0{4}-0{4}-0{12}'/, `staff_uid uuid := '${U.staffA}'`),
+      ),
+    ).toThrow(/같은 지점/);
+  });
+
+  it("19. 실증 되돌리기(90)는 실증 표 넷만 지운다 — 기존 표 지문 · 고객 · 제품 연구 표는 그대로", () => {
+    const cust = customersBefore();
+    const rndCounts = RND_TABLES.map((t) => count(t, "super"));
+    runFile(`${OPS}/90-rollback-pilot.sql`);
+    for (const t of PILOT_TABLES) expect(exists(t), t).toBe(false);
+    for (const t of RND_TABLES) expect(exists(t), t).toBe(true);
+    expect(RND_TABLES.map((t) => count(t, "super"))).toEqual(rndCounts);
+    expect(count("customers", "super")).toBe(cust);
+    expect(fingerprint()).toBe(baseBefore);
+    expect(verifyOk()).toBe("6/10");
+    // 두 번 돌려도 오류 없이 끝난다 (if exists)
+    expect(() => runFile(`${OPS}/90-rollback-pilot.sql`)).not.toThrow();
+  });
+
+  it("20. pilot.sql 을 다시 올리면 ok 10/10 · 권한 시험 11/11 로 돌아온다 (표는 비어 있음 — 백업에서 되살릴 몫)", () => {
+    applyRepoSql("pilot");
+    expect(verifyOk()).toBe("10/10");
+    for (const t of PILOT_TABLES) expect(count(t, "super"), t).toBe(0);
+    expect(smoke().split("\n").pop()).toBe("11/11");
+    expect(fingerprint()).toBe(baseBefore);
+  });
+
+  it("21. 제품 연구 되돌리기(91)는 제품 연구 표 여섯만 지우고, 다시 올리면 10/10", () => {
+    const cust = customersBefore();
+    run(upsertRows("pilot_days", [dayToRow(pilotDay, BA)], "branch_id,date"), "ownerA");
+    runFile(`${OPS}/91-rollback-rnd.sql`);
+    for (const t of RND_TABLES) expect(exists(t), t).toBe(false);
+    for (const t of PILOT_TABLES) expect(exists(t), t).toBe(true);
+    expect(count("pilot_days", "super")).toBe(1);
+    expect(count("customers", "super")).toBe(cust);
+    expect(fingerprint()).toBe(baseBefore);
+    expect(verifyOk()).toBe("4/10");
+    applyRepoSql("rnd");
+    expect(verifyOk()).toBe("10/10");
+    expect(smoke().split("\n").pop()).toBe("11/11");
+    expect(fingerprint()).toBe(baseBefore);
+  });
+
+  it("22. 승인 항목 30-hqs-rls — 지금은 로그인 없이 본사 표를 고칠 수 있고, 올리면 막힌다 (직원 읽기는 그대로)", () => {
+    // 지금 (schema.sql 그대로): RLS 없음 → anon 이 읽고 고친다 — 운영 준비 문서의 발견 사항
+    expect(count("hqs", "anon")).toBe(1);
+    expect(affected(`update hqs set name = name`, "anon")).toBe(1);
+    runFile(`${OPS}/30-hqs-rls.sql`);
+    runFile(`${OPS}/30-hqs-rls.sql`); // 두 번 돌려도 안전
+    expect(count("hqs", "anon")).toBe(0);
+    expect(affected(`update hqs set name = 'x'`, "anon")).toBe(0);
+    expect(err(`insert into hqs(id,name) values (gen_random_uuid(),'anon');`, "anon")).toMatch(/row-level security|permission denied/);
+    expect(count("hqs", "staffA")).toBe(1);
+    expect(count("hqs", "customerA")).toBe(1);
+    expect(affected(`update hqs set name = 'x'`, "ownerA")).toBe(0);
+    expect(runFile(`${OPS}/00-precheck.sql`)).toMatch(/^1-base\|hqs\|t\|t$/m);
+    // 기존 표의 칸 구성은 그대로 (정책 지문만 바뀐다 — 의도한 변화)
+    expect(fingerprint().split("|")[0]).toBe(baseBefore.split("|")[0]);
+    expect(fingerprint().split("|")[1]).not.toBe(baseBefore.split("|")[1]);
+    expect(verifyOk()).toBe("10/10");
+    expect(smoke().split("\n").pop()).toBe("11/11");
   });
 });
