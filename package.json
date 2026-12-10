@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "qa": "node qa/run.mjs",
-    "verify:rnd": "RND_REPORT=1 vitest run lib/rnd/verification"
+    "verify:rnd": "RND_REPORT=1 vitest run lib/rnd/verification",
+    "verify:ax": "AX_REPORT=1 vitest run lib/verification"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.3",
