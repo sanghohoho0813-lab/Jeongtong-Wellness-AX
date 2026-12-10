@@ -48,6 +48,7 @@ AX 코치의 실증 준비도 옆에도 같은 배지가 붙는다 — 시연 �
 | **안내 영상 두 편 — 사용법(3분 40초) · 기술 소개(4분 27초)** | **LIVE** | v5 — 새 TTS 음성 + 영상 스타일 가이드 v4.1. **한 편마다 자기 화면**(/videos/guide · /videos/tech, D-48) · **세로 9:16 + 가로 16:9 두 파일**(같은 음성 · 자막 · 시각, 배치만 가로로) · 비율 전환 · 재생 속도 1/1.25/1.5배 · 전체 화면 · 두 비율 내려받기 · 영상 흐름(누르면 그 장면). 자막은 받아 적은 뒤 교정 (D-47). PC 왼쪽 ▶ 반 칸 둘 · 폰 더보기 두 줄. `qa/videos.mjs` |
 | **제품 연구 연계 1.0 (2026-12-10) — 제조 버전(배합 · 규격 · 조건 · 방법 · 제조일자 · 사진 · 변경 이력) · 방문 기록 ↔ 사용 버전 · 고객 반응 · 버전별 반응/재방문 · 개선 전후 비교 · 규칙 제안 → 담당자 승인 → 시험 기록 · 고객 후속 업무** | **LIVE** (기기 저장) / **READY** (서버 — `supabase/rnd.sql` 미적용) | 성과 → 「제품 연구」 (ADMIN). 반응 자료 0건 — 제안은 실기록이 쌓여야 나온다. 기존 신청기술 파일 무변경. `docs/rnd-tech-lineage.md` |
 | **독립 검증 시나리오 (시험용 가상 데이터)** | **LIVE** | `/rnd/verify` · `npm run verify:rnd` → `docs/verification/` 41건 통과. 매장 저장소에 쓰지 않음 |
+| **AX 기술검증 2.0 (2026-12-10) — 검증용 가상 자료 환경 · 기술 검증 화면(시험 A~D 55건) · 판단 과정 ①~⑤ · CASE 02 8단계 흐름 · CASE 03 전후 비교 · 증빙 캡처 스크립트** | **LIVE** (기기 저장 · 서버로 안 보냄) | 성과 → 「기술 검증」(ADMIN). 실제 자료와 다른 칸, 탭마다 켬, 맨 위 띠 (D-75~79). `qa/proof.mjs` 60건 · `node scripts/evidence/capture.mjs` |
 | 지점(본점 → 직영 → 가맹 → 본사 통합) 화면 | **READY** | 구조만. 2호점 자료 없음 |
 | 이탈 예측(ML) · 알림톡 · 자동 예약 확정 · 결제 연동 | **NEXT** | RECOMMENDATIONS 참조. 시작 조건 전에는 하지 않는다 |
 
@@ -55,7 +56,7 @@ AX 코치의 실증 준비도 옆에도 같은 배지가 붙는다 — 시연 �
 
 - 실명부 고객 12명 · 직원 3명 (견본 빌드 기준 표시값) · 방문 기록 **0건**
 - Money KPI 3 — BASELINE STATUS **전부 UNKNOWN** (설정에서 수기 입력 대기)
-- 단위 테스트 (2026-12-10 기준은 QA_REPORT 참조) · QA 회귀 25묶음(제품 연구 `qa/rnd.mjs` 추가) · 테마 대비 33/33 · CI 자동 실행
+- 단위 테스트 (2026-12-10 기준은 QA_REPORT 참조) · QA 회귀 26묶음(제품 연구 `qa/rnd.mjs` · 기술 검증 `qa/proof.mjs` 추가) · 테마 대비 33/33 · CI 자동 실행
 - 지어낸 숫자 없음: 예상 매출 · AI 확률 · 개선율 · 이용권 유효기간 — 화면 어디에도 없음
 
 ## 잠금 (LOCKED)
@@ -77,7 +78,9 @@ AX 코치의 실증 준비도 옆에도 같은 배지가 붙는다 — 시연 �
 | 문서 | 내용 |
 |---|---|
 | `PROJECT_SPEC.md` | 전략 잠금 — AX VERDICT · PRIMARY CONSTRAINT · KPI 계약 · SSOT · AI 방법 · 증명 계획 |
-| `DECISIONS.md` | 결정 33건 — WHY · WHY NOT · REVISIT WHEN |
+| `DECISIONS.md` | 결정 — WHY · WHY NOT · REVISIT WHEN (D-75~79 AX 기술검증 2.0) |
 | `RECOMMENDATIONS.md` | 지금 하지 않은 것 10건 + 시작 조건 (마친 것 2건) |
 | `QA_REPORT.md` | 이중 점수(전략 · 제품) · Red Team · 회귀 결과 |
+| `docs/ai-integration-review.md` | AI 연동 검토 — 붙이지 않은 이유 · 붙일 때의 조건 (D-78) |
+| `docs/verification/ax-2.0-results.*` | 비교시험 A~D 55건 — 입력 · 예상 · 실제 · 결과 (JSON · MD · CSV) |
 | `V1_4_FINAL_GAP_AUDIT.md` · `V1_2_GAP_AUDIT.md` | 이전 판 대조표 (참고) |
