@@ -114,6 +114,32 @@ async function closeDialog() {
 }
 await closeDialog();
 
+/* 적다 만 기록 — 고른 반응 칩도 초안으로 남는다 (폰이 화면을 새로 불러와도, D-64 이어서) */
+{
+  const draftKey = `jt-draft:visit:${customers[0].id}`;
+  await p.locator('[data-tour="visit-record"]').first().click();
+  await p.waitForTimeout(700);
+  await dlg().locator('[data-field="rx-warmth"] button').nth(3).click(); // 4
+  await p.waitForTimeout(400);
+  log("반응 칩만 골라도 이 기기에 초안이 남는다 (온열감 4)",
+    await p.evaluate((k) => JSON.parse(localStorage.getItem(k) || "null")?.rx?.warmth === 4, draftKey));
+  await p.reload({ waitUntil: "networkidle" });
+  await p.waitForTimeout(1600);
+  const resume = p.locator("[data-toast-action]", { hasText: "이어서 쓰기" });
+  if (await resume.count()) await resume.first().click();
+  else await p.locator('[data-tour="visit-record"]').first().click();
+  await p.waitForTimeout(1000);
+  log("이어서 쓰기 — 골랐던 온열감 4 가 눌린 채로 돌아온다",
+    (await dlg().locator("[data-draft-restored]").count()) === 1 &&
+      (await dlg().locator('[data-field="rx-warmth"] button[aria-pressed="true"]').innerText().catch(() => "")).includes("4"));
+  await dlg().getByRole("button", { name: "적은 내용 지우기" }).click();
+  await p.waitForTimeout(400);
+  log("「적은 내용 지우기」 — 반응 칩도 비우고 초안도 지운다",
+    (await dlg().locator('[data-field="rx-warmth"] button[aria-pressed="true"]').count()) === 0 &&
+      (await p.evaluate((k) => !localStorage.getItem(k), draftKey)));
+  await closeDialog();
+}
+
 await recordWithReaction(customers[0], { warmth: 5, satisfaction: 2, discomfort: "너무 뜨거움", comment: "지난번보다 뜨거웠어요" });
 s = await st();
 const newVisit = s.visits.find((v) => !s0.visits.some((o) => o.id === v.id) && v.customerId === customers[0].id);
