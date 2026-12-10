@@ -32,6 +32,9 @@ import { CheckIcon } from "@/components/ui/icons";
 import { PREF_TONES } from "@/components/customers/CarePreferenceCard";
 import { useToast } from "@/components/ui/toast";
 import BodyMap from "@/components/body-map/BodyMap";
+/* 제품 연구 연계 1.0 (2026-12-10) — 사용 제품 · 고객 반응 */
+import ReactionFields, { EMPTY_REACTION, ReactionValue } from "@/components/rnd/ReactionFields";
+import { useRnd } from "@/lib/rnd/useRnd";
 
 /*
  * 프로그램 목록도 매장 가격표(설정 → 서비스 · 이용권 상품)에서 읽는다.
@@ -105,6 +108,36 @@ export default function VisitForm({
     currentStaff,
   } = useStore();
   const toast = useToast();
+  const rx = useRnd();
+  /**
+   * 사용 제품 · 고객 반응 — 방문 기록과 따로 저장된다 (lib/rnd).
+   * 새 기록이면 「지금 쓰는 버전」 을 미리 골라 둔다. 수정이면 그때 적은 그대로.
+   */
+  const existingFeedback = visit ? rx.feedbackByVisit.get(visit.id) : undefined;
+  const [reactionV, setReactionV] = useState<ReactionValue>(() =>
+    existingFeedback
+      ? {
+          versionId: existingFeedback.productVersionId ?? "",
+          warmth: existingFeedback.warmth,
+          satisfaction: existingFeedback.satisfaction,
+          discomforts: existingFeedback.discomforts,
+          comment: existingFeedback.comment ?? "",
+        }
+      : visit
+        ? EMPTY_REACTION
+        : { ...EMPTY_REACTION, versionId: rx.current?.id ?? "" },
+  );
+  const reactionVersions = useMemo(
+    () =>
+      rx.rnd.versions
+        .filter((v) => v.status !== "retired" || v.id === existingFeedback?.productVersionId)
+        .sort(
+          (a, b) =>
+            (a.status === "active" ? 0 : 1) - (b.status === "active" ? 0 : 1) ||
+            (b.madeAt ?? b.createdAt).localeCompare(a.madeAt ?? a.createdAt),
+        ),
+    [rx.rnd.versions, existingFeedback?.productVersionId],
+  );
   /**
    * 지금 이 기기를 쓰는 사람 — 담당이 정해지지 않은 고객의 기록은 이 사람으로
    * 시작한다. 예전에는 「미지정」 으로 시작해 매번 골라야 했고, 안 고르면
@@ -361,11 +394,28 @@ export default function VisitForm({
       privacyMode,
     );
     const kind = type === "consult" ? "상담" : "방문";
+    /* 제품 · 반응은 방문 기록 옆에 따로 남긴다 — 상담이면 제품을 쓰지 않았으므로 비운다 */
+    const saveReaction = (visitId: string) =>
+      rx.saveFeedback(
+        visitId,
+        type === "visit"
+          ? {
+              productVersionId: reactionV.versionId || undefined,
+              warmth: reactionV.warmth,
+              satisfaction: reactionV.satisfaction,
+              discomforts: reactionV.discomforts,
+              comment: reactionV.comment,
+              staffId: staffId || undefined,
+            }
+          : undefined,
+      );
     if (visit) {
       updateVisit(visit.id, payload);
+      saveReaction(visit.id);
       toast(`${name} · ${kind} 기록을 수정했습니다`);
     } else {
-      addVisit(payload);
+      const saved = addVisit(payload);
+      saveReaction(saved.id);
       /*
         이용권을 썼으면 남은 횟수까지 알려 준다 — 손님께 바로 말씀드릴 수
         있고, 거의 다 썼으면 재등록 안내를 그 자리에서 할 수 있다.
@@ -758,6 +808,16 @@ export default function VisitForm({
           </div>
         )}
       </div>
+
+      {type === "visit" && (
+        <ReactionFields
+          value={reactionV}
+          onChange={setReactionV}
+          versions={reactionVersions}
+          versionName={rx.versionName}
+          collecting={rx.collecting}
+        />
+      )}
 
       <div>
         <FieldLabel>고객 반응 / 메모</FieldLabel>

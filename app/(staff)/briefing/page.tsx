@@ -15,6 +15,8 @@ import { Button, EmptyState, FilterChip } from "@/components/ui";
 import { PrinterIcon } from "@/components/ui/icons";
 import AiReadyNote from "@/components/ui/AiReadyNote";
 import ChipRow from "@/components/ui/ChipRow";
+/* 제품 연구 연계 1.0 (2026-12-10) — 승인된 후속 업무가 있을 때만 */
+import BriefingFollowups from "@/components/rnd/BriefingFollowups";
 
 /** 한 번에 그리는 과제 수 — 나머지는 [더 보기]로 이어 그린다 */
 const PAGE_SIZE = 40;
@@ -318,6 +320,10 @@ export default function BriefingPage() {
           )}
         </div>
       )}
+
+      <div className="mt-6 empty:hidden">
+        <BriefingFollowups />
+      </div>
     </div>
   );
 }

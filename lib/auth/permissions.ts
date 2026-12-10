@@ -33,6 +33,8 @@
  *  /visits         ✅      ❌      방문/이용 기록은 고객 상세에서 입력
  *  /retention      ✅      ❌      재방문 업무 배분 — ADMIN 전용
  *  /analytics      ✅      ❌      성과 지표 — ADMIN 전용
+ *  /rnd/*          ✅      ❌      제품 연구 (제조 버전 · 반응 비교 · 개선 제안 승인) — ADMIN 전용
+ *                                  직원은 고객 상세의 방문 기록 창에서 「사용 제품 · 고객 반응」 만 적는다
  *  /branches       ✅      ❌      경영지표 — ADMIN 전용
  *  /settings       ✅      ❌      STAFF는 /more(계정)에서 화면 표시만 조정
  *  /service        ✅      ✅      서비스 표준 (구성·제품·판매 가격)
@@ -123,6 +125,8 @@ export const ADMIN_ONLY_ROUTES = [
   "/visits",
   "/retention",
   "/analytics",
+  // 제품 연구 연계 1.0 (2026-12-10) — 제조 기록 · 개선 제안 승인은 대표/관리자
+  "/rnd",
   "/branches",
   "/settings",
 ] as const;

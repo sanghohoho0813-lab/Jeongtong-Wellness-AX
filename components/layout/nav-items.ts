@@ -6,6 +6,7 @@ import {
   ChartIcon,
   ClipboardIcon,
   CompassIcon,
+  FlaskIcon,
   HomeIcon,
   LeafIcon,
   MoreIcon,
@@ -186,7 +187,15 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     root: "/analytics",
     label: "성과",
-    tabs: [{ href: "/analytics", label: "AX 도입성과", icon: ChartIcon, hint: "기록으로 계산한 재방문 · 재등록 성과" }],
+    tabs: [
+      { href: "/analytics", label: "AX 도입성과", icon: ChartIcon, hint: "기록으로 계산한 재방문 · 재등록 성과" },
+      /*
+        제품 연구 연계 1.0 (2026-12-10) — 제조 버전 · 고객 반응 · 개선 전후 비교.
+        「성과」 묶음에 둔다: 고객관리 성과(재방문)와 제품 품질(반응)을 나란히
+        보아야 둘이 이어지는지가 보인다. 탭은 둘 — 셋을 넘기지 않는다.
+      */
+      { href: "/rnd", label: "제품 연구", icon: FlaskIcon, hint: "제조 버전별 고객 반응 · 개선 전후 비교 · 개선 제안 승인" },
+    ],
   },
   {
     root: "/more",
@@ -263,6 +272,7 @@ export const ALL_SCREENS: NavItem[] = [
   { href: "/visits", label: "방문 · 이용 기록", icon: ClipboardIcon, tone: "brand-3" },
   { href: "/retention", label: "재방문 관리", icon: RefreshIcon, tone: "brand-3" },
   { href: "/analytics", label: "AX 도입성과", icon: ChartIcon, tone: "brand-4" },
+  { href: "/rnd", label: "제품 연구", icon: FlaskIcon, tone: "brand-4" },
   ...MORE_ITEMS,
 ];
 

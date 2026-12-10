@@ -52,6 +52,8 @@ import CustomerForm from "@/components/customers/CustomerForm";
 import MembershipForm from "@/components/customers/MembershipForm";
 import CareReport from "@/components/customers/CareReport";
 import CustomerVoiceCard from "@/components/customers/CustomerVoiceCard";
+/* 제품 연구 연계 1.0 (2026-12-10) — 반응 · 후속 업무가 있을 때만 그린다 */
+import CustomerReactionCard, { VisitReactionLine } from "@/components/rnd/CustomerReactionCard";
 import MergeCustomerNotice from "@/components/customers/MergeCustomerNotice";
 import AiReadyNote from "@/components/ui/AiReadyNote";
 import { PREFERENCE_CATEGORY_LABELS } from "@/lib/types";
@@ -809,6 +811,8 @@ export default function CustomerDetailPage() {
           preferences={c.preferences ?? []}
         />
 
+        <CustomerReactionCard customerId={c.id} />
+
         {/*
           고객 원문 상담메모.
 
@@ -912,6 +916,7 @@ export default function CustomerDetailPage() {
                       <BodyPartTags records={v.bodyParts} />
                     </div>
                   )}
+                  {v.type === "visit" && <VisitReactionLine visitId={v.id} />}
                   {v.reaction && (
                     <p className="mt-1.5 text-sm text-ink-soft">{v.reaction}</p>
                   )}
