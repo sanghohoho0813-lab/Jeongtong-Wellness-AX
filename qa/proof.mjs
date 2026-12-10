@@ -58,6 +58,44 @@ log("A02 — 평소 30일마다라 아직 주기 안, 할 일 없음",
 log("시험 화면은 실제 자료 칸을 바꾸지 않는다", (await raw(REAL)) === real0);
 log("검증 환경 밖에서는 CASE 바로가기 대신 들어가기 단추", (await p.locator('[data-proof-env="off"]').count()) === 1 && (await p.locator("[data-case-links]").count()) === 0);
 
+// ── 1-1. 3차 · 심사용 짜임 — 질문 셋 · CASE 마다 여섯 단계 · 시험 E · A4 ──
+log("맨 위에 질문 셋", (await p.locator("[data-case-index] li").count()) === 3);
+for (const no of ["01", "02", "03"]) {
+  const c = p.locator(`[data-case="${no}"]`);
+  log(`CASE ${no} — 여섯 단계(현장 문제 → … → 후속 실행) · 한 줄 결론`,
+    (await c.locator("[data-case-step]").count()) === 6 && (await c.locator("[data-case-conclusion]").count()) === 1 &&
+    /현장 문제[\s\S]*기존 방식의 한계[\s\S]*데이터 입력[\s\S]*기술적 판단 과정[\s\S]*결과[\s\S]*후속 실행/.test(await c.innerText()));
+}
+const c1 = p.locator('[data-case="01"]');
+log("CASE 01 ② 날짜만 보면 두 분 다 연락 · 고객마다 보면 A01 연락 87점 / A02 아직 0점",
+  (await c1.locator("[data-legacy-pair] li", { hasText: "연락" }).count()) === 2 &&
+  /연락 · 87점/.test(await c1.locator("[data-improved-pair]").innerText()) && /아직 · 0점/.test(await c1.locator("[data-improved-pair]").innerText()));
+log("CASE 01 ⑤ 시험 A 8 → 1 · 시험 E 39 → 29 (실행 계산값)",
+  /8\s*→\s*1/.test(await c1.locator('[data-big="test-a"]').innerText()) && /39\s*→\s*29/.test(await c1.locator('[data-big="test-e"]').innerText()),
+  (await c1.locator('[data-big="test-e"]').innerText()).replace(/\s+/g, " "));
+log("CASE 01 ⑥ 한계를 숨기지 않는다 (한 번 오신 분 · 기록 누락 · 보완안 미적용)",
+  /한 번만 오신 분/.test(await c1.locator('[data-limits="case01"]').innerText()) && /엔진에 넣지 않습니다/.test(await c1.locator('[data-limits="case01"]').innerText()));
+const c2 = p.locator('[data-case="02"]');
+log("CASE 02 — 제조 기록 · 손님 반응 입력, 규칙 기반 제안(AI 아님)",
+  (await c2.locator("[data-case02-input]").count()) === 2 && /규칙 기반 · AI 아님/.test(await c2.locator("[data-case02-suggestion]").innerText()));
+const c3 = p.locator('[data-case="03"]');
+log("CASE 03 — 여러 조건 2가지 · 다섯 가지 확인 중 1 걸림 · 원인은 가릴 수 없음",
+  (await c3.locator('[data-case03-design="multi"]').count()) === 1 && (await c3.locator("[data-case03-checks]").getAttribute("data-case03-checks")) === "1" &&
+  /가릴 수 없습니다/.test(await c3.locator("[data-case03-answers]").innerText()));
+const eErr = async (k) => Number(await p.locator(`[data-e-method="${k}"]`).getAttribute("data-errors"));
+log("시험 E — 126명 · 방식 11가지 막대 · 복합조건 29 · 점검표(14일) 39 · 고정 14일 59 · 보완안 24(미적용)",
+  (await p.locator("[data-e-bars] li").count()) === 11 && (await eErr("composite")) === 29 && (await eErr("check14")) === 39 &&
+  (await eErr("fixed14")) === 59 && (await eErr("supplement")) === 24, `${await eErr("composite")} / ${await eErr("check14")}`);
+log("의료 효과 표현 없음", !/치료|효능|완치/.test(await text()));
+await p.emulateMedia({ media: "print" });
+log("종이(A4) — CASE · 시험 E 는 보이고, 자세한 기록 · 버튼은 빠진다",
+  (await p.locator('[data-case="03"]').isVisible()) && (await p.locator("[data-test-e]").isVisible()) &&
+  !(await p.locator("[data-proof-details]").isVisible()) && !(await p.locator("[data-run-proof]").isVisible()));
+const pdf = await p.pdf({ format: "A4", margin: { top: "12mm", bottom: "12mm", left: "10mm", right: "10mm" }, printBackground: true });
+const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+log("A4 PDF 로 뽑힌다 (CASE 마다 새 쪽)", pages >= 4, `${pages}쪽`);
+await p.emulateMedia({ media: "screen" });
+
 // ── 2. 검증용 환경으로 ──
 await p.getByRole("button", { name: "검증용 가상 자료로 화면 보기" }).click();
 await p.waitForTimeout(900);

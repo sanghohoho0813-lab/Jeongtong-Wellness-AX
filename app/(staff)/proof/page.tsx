@@ -18,6 +18,12 @@
  * - 매장 저장소를 읽지도 쓰지도 않는다. 숫자는 계산 확인이지 매장 성과가 아니다.
  * - 「검증용 가상 자료로 화면 보기」 를 누르면 같은 가상 고객이 실제 화면에
  *   올라온다 (실제 자료와 다른 저장 칸 · lib/env/verify-env.ts).
+ *
+ * 【3차 고도화 · 2026-12-10】 벤처 심사용으로 다시 짰다.
+ *   맨 위에 질문 셋 → CASE 01 · 02 · 03 (각각 현장 문제 → 기존 한계 → 데이터 입력 →
+ *   판단 과정 → 결과 → 후속 실행) → 시험 E(가상 고객 126명) → 자세한 시험 기록.
+ *   CASE 마다 새 쪽에서 시작해 A4 로 뽑아도 같은 순서로 읽힌다(자세한 기록은 화면에만).
+ *   숫자는 모두 이 화면에서 실제 함수로 다시 계산한다 — components/proof/ProofCases.tsx.
  */
 
 import Link from "next/link";
@@ -25,14 +31,20 @@ import { useEffect, useMemo, useState } from "react";
 import StaffBand, { BandStat, bandPrimary } from "@/components/layout/StaffBand";
 import { Badge, Button, Card, SectionTitle } from "@/components/ui";
 import { ChevronRightIcon, DownloadIcon, FlaskIcon, UsersIcon } from "@/components/ui/icons";
+import { Case01, Case02, Case03, TestESection, useProductScenario } from "@/components/proof/ProofCases";
+import {
+  FieldReport,
+  fieldCustomersCsv,
+  fieldGroupsCsv,
+  fieldMethodsCsv,
+  runFieldComparison,
+} from "@/lib/verification/field/compare";
 import { CaseMatrix, MethodCompare, SuiteRecordRow } from "@/components/verify/ProofParts";
 import { useStore } from "@/lib/data/store";
 import { downloadFile } from "@/lib/utils/export";
 import { useToast } from "@/components/ui/toast";
 import { CARE_CASES } from "@/lib/verification/care-fixture";
 import { careCaseFacts, careCustomerId } from "@/lib/verification/care-compare";
-import JudgementPanel from "@/components/customers/JudgementPanel";
-import { DEFAULT_CARE_RULES } from "@/lib/types";
 import {
   AX_VERIFY,
   SuitesReport,
@@ -70,18 +82,27 @@ const CASE_LINKS = [
     no: "03",
     title: "개선 전후 비교와 표준화",
     what: "바뀐 제조조건 · 같은 고객 반응 변화 · 개선 업무 결과 · 추가 확인 필요",
-    href: "/rnd/compare",
+    href: "/rnd/compare?a=test-ver-1&b=verify-ver-2",
   },
+] as const;
+
+const QUESTIONS = [
+  { no: "01", q: "같은 미방문 기간인데 왜 관리 판단이 달라지는가?", href: "#case-01" },
+  { no: "02", q: "제품 제조조건과 고객 반응을 어떻게 연결하는가?", href: "#case-02" },
+  { no: "03", q: "개선 전후를 어떻게 검증하고 다음 개선업무에 반영하는가?", href: "#case-03" },
 ] as const;
 
 export default function ProofPage() {
   const { verifyEnv, enterVerifyEnv } = useStore();
   const toast = useToast();
   const [report, setReport] = useState<SuitesReport | null>(null);
+  const [field, setField] = useState<FieldReport | null>(null);
+  const scenario = useProductScenario();
 
   // 열자마자 돌린다 — 순수 계산이라 1초도 걸리지 않는다
   useEffect(() => {
     setReport(runAllSuites());
+    setField(runFieldComparison());
   }, []);
 
   const stamp = report ? report.runAt.slice(0, 19).replace(/[-:T]/g, "") : "";
@@ -97,6 +118,9 @@ export default function ProofPage() {
     cases: () => downloadFile(`ax-test-a-customers-${stamp}.csv`, careCasesCsv(report)),
     md: () =>
       downloadFile(`ax-verification-${stamp}.md`, suitesMarkdown(report), "text/markdown;charset=utf-8"),
+    eMethods: () => field && downloadFile(`ax-test-e-methods-${stamp}.csv`, fieldMethodsCsv(field)),
+    eGroups: () => field && downloadFile(`ax-test-e-groups-${stamp}.csv`, fieldGroupsCsv(field)),
+    eCustomers: () => field && downloadFile(`ax-test-e-customers-${stamp}.csv`, fieldCustomersCsv(field)),
   };
 
   /* CASE 01 — 「안 오신 날」 이 같은 두 분. 시험 A 의 가상 고객을 같은 판단 화면으로 */
@@ -117,7 +141,7 @@ export default function ProofPage() {
       <StaffBand
         className="!mb-0"
         title="기술 검증"
-        description="같은 가상 자료로 기존 방식과 지금 방식을 견줍니다. 예상값을 먼저 적어 두고, 프로그램이 낸 값과 맞춰 봅니다. 매장 자료는 읽지도 쓰지도 않습니다."
+        description="세 가지 질문에 실제 프로그램 계산으로 답합니다. 같은 가상 자료로 기존 방식과 견주고, 정답과 예상값은 먼저 적어 둔 뒤 맞춰 봅니다. 매장 자료는 읽지도 쓰지도 않습니다."
         meta={`${AX_VERIFY.name} · 판 ${AX_VERIFY.version} · ${AX_VERIFY.since}`}
         headline={
           report ? (
@@ -131,18 +155,25 @@ export default function ProofPage() {
           )
         }
         actions={
-          <button
-            type="button"
-            className={bandPrimary}
-            onClick={() => {
-              setReport(runAllSuites());
-              toast("시험을 다시 돌렸습니다", "info");
-            }}
-            data-run-proof
-          >
-            <FlaskIcon className="h-4 w-4" />
-            다시 실행
-          </button>
+          <div className="no-print flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={bandPrimary}
+              onClick={() => {
+                setReport(runAllSuites());
+                setField(runFieldComparison());
+                toast("시험을 다시 돌렸습니다", "info");
+              }}
+              data-run-proof
+            >
+              <FlaskIcon className="h-4 w-4" />
+              다시 실행
+            </button>
+            <button type="button" className={bandPrimary} onClick={() => window.print()} data-print-proof>
+              <DownloadIcon className="h-4 w-4" />
+              A4로 인쇄 · PDF
+            </button>
+          </div>
         }
       >
         {report && (
@@ -170,8 +201,27 @@ export default function ProofPage() {
         연락처는 비워 두었습니다. 여기 숫자는 계산과 판단이 맞게 되는지 확인한 것이지 매장 성과가 아닙니다.
       </p>
 
+      {/* ── 질문 셋 ── */}
+      <nav aria-label="세 가지 질문" className="rounded-card bg-card px-4 py-4 shadow-card ring-1 ring-stone-line sm:px-6" data-case-index>
+        <p className="text-[0.875rem] font-extrabold text-ink-sub">이 화면이 답하는 질문</p>
+        <ol className="mt-2 grid gap-2 lg:grid-cols-3">
+          {QUESTIONS.map((x) => (
+            <li key={x.no}>
+              <a href={x.href} className="flex h-full gap-3 rounded-btn px-1 py-1.5 hover:bg-card-soft">
+                <span className="nowrap-num shrink-0 text-[1.375rem] font-extrabold leading-none text-aqua-700 dark:text-aqua-300">{x.no}</span>
+                <span className="break-keep text-[1rem] font-extrabold leading-snug text-ink">{x.q}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-2 text-[0.8125rem] text-ink-sub">
+          모든 CASE 는 같은 순서로 읽습니다 — ① 현장 문제 → ② 기존 방식의 한계 → ③ 데이터 입력 → ④ 기술적 판단 과정 → ⑤ 결과 → ⑥ 후속 실행.
+          끝에 <a href="#test-e" className="font-bold underline underline-offset-2">시험 E · 가상 고객 126명</a> 비교가 있습니다.
+        </p>
+      </nav>
+
       {/* ── 실제 화면으로 확인 ── */}
-      <Card id="proof-env">
+      <Card id="proof-env" className="no-print">
         <div data-proof-env={verifyEnv ? "on" : "off"}>
         <SectionTitle
           icon={<UsersIcon className="h-4 w-4" />}
@@ -228,29 +278,19 @@ export default function ProofPage() {
         </div>
       </Card>
 
-      {/* ── CASE 01 · 같은 14일, 다른 판단 ── */}
-      <Card id="same-14">
-        <SectionTitle
-          tone="aqua"
-          eyebrow="CASE 01 · 고객마다 다른 방문주기"
-          hint="두 분 모두 마지막 방문 뒤 14일째입니다. 날짜만 보면 같은 고객이지만, 평소 주기 · 예정일을 함께 보면 판단이 갈립니다. 실제 고객 화면의 「판단 과정」 과 같은 계산입니다."
-        >
-          같은 14일, 다른 판단
-        </SectionTitle>
-        <div className="grid gap-4 xl:grid-cols-2">
-          {pair.map((x) => (
-            <div key={x.code} className="rounded-card bg-card-soft p-4 ring-1 ring-stone-line" data-pair={x.code}>
-              <p className="mb-2 text-[0.8125rem] font-bold leading-snug text-ink-sub">
-                <b className="font-mono text-ink">검증고객 {x.code}</b> · {x.purpose}
-              </p>
-              <JudgementPanel facts={x.facts} rules={DEFAULT_CARE_RULES} compact />
-            </div>
-          ))}
-        </div>
-      </Card>
+      {report && field && <Case01 report={report} field={field} pair={pair} />}
+      {report && <Case02 s={scenario} report={report} />}
+      {report && <Case03 s={scenario} report={report} />}
+      {field && <TestESection field={field} />}
 
       {report && composite && best && (
-        <>
+        <div className="no-print flex flex-col card-gap" data-proof-details>
+          <div className="px-1 pt-2">
+            <p className="text-[0.875rem] font-extrabold tracking-[0.14em] text-ink-sub">자세한 시험 기록</p>
+            <p className="mt-0.5 text-[0.9375rem] text-ink-soft">
+              시험 A~D 의 입력값 · 예상값 · 실제값 · 계산 근거입니다. 종이로 뽑을 때는 빠지고, 같은 내용이 내려받기 파일에 있습니다.
+            </p>
+          </div>
           {/* ── 시험 A ── */}
           <Card id="test-a">
             <SectionTitle
@@ -371,6 +411,19 @@ export default function ProofPage() {
                 <Button size="sm" variant="secondary" onClick={dl.md}>
                   <DownloadIcon className="h-4 w-4" /> 결과 표(Markdown)
                 </Button>
+                {field && (
+                  <>
+                    <Button size="sm" variant="secondary" onClick={dl.eMethods}>
+                      <DownloadIcon className="h-4 w-4" /> 시험 E 방식별 CSV
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={dl.eGroups}>
+                      <DownloadIcon className="h-4 w-4" /> 시험 E 묶음별 CSV
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={dl.eCustomers}>
+                      <DownloadIcon className="h-4 w-4" /> 시험 E 고객별 CSV
+                    </Button>
+                  </>
+                )}
               </div>
               <p className="mt-2 text-[0.8125rem] text-ink-sub">
                 실행 {new Date(report.runAt).toLocaleString("ko-KR")} · 같은 결과가 저장소의 docs/verification 에도 있습니다
@@ -378,8 +431,12 @@ export default function ProofPage() {
               </p>
             </Card>
           )}
-        </>
+        </div>
       )}
+      <p className="print-only hidden text-[0.75rem] text-ink-sub">
+        시험용 가상 자료로 계산한 결과입니다 — 매장 성과가 아닙니다. 자세한 시험 기록(시험 A~D 입력값 · 예상값 · 실제값)과 시험 E 원본은
+        화면의 「결과 내려받기」 와 저장소 docs/verification 에 있습니다.
+      </p>
     </div>
   );
 }
