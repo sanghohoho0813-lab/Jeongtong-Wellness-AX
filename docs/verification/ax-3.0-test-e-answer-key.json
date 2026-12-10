@@ -1,0 +1,1710 @@
+{
+  "version": "3.0",
+  "cases": 126,
+  "key": [
+    {
+      "code": "E001",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 6,
+        "sinceLast": 3,
+        "usualGap": 7,
+        "next": 4,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E002",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 5,
+        "usualGap": 10,
+        "next": 5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E003",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 7,
+        "usualGap": 14,
+        "next": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E004",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 10,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E005",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 12,
+        "usualGap": 21,
+        "next": 9,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E006",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 17,
+        "usualGap": 21,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E007",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 20,
+        "usualGap": 28,
+        "next": 8,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E008",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 12,
+        "sinceLast": 5,
+        "usualGap": 28,
+        "next": 23,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E009",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 30,
+        "usualGap": 35,
+        "next": 5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E010",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 30,
+        "usualGap": 42,
+        "next": 12,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E011",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 6,
+        "sinceLast": 1,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E012",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 25,
+        "usualGap": 30,
+        "next": 5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E013",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 2,
+        "sinceLast": 12,
+        "usualGap": 20,
+        "next": 8,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E014",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 15,
+        "usualGap": 19,
+        "next": 4,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E015",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 6,
+        "usualGap": 10,
+        "registeredDaysAgo": 60,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E016",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 20,
+        "sinceLast": 4,
+        "usualGap": 9,
+        "next": 5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E017",
+      "needs": true,
+      "rules": [
+        "F1",
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 12,
+        "usualGap": 7,
+        "next": -5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E018",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 9,
+        "usualGap": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E019",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 13,
+        "usualGap": 10,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E020",
+      "needs": true,
+      "rules": [
+        "F1",
+        "F2"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 20,
+        "usualGap": 14,
+        "next": -6,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E021",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 15,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E022",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 25,
+        "usualGap": 21,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E023",
+      "needs": true,
+      "rules": [
+        "F1",
+        "F2"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 30,
+        "usualGap": 21,
+        "next": -9,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E024",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 33,
+        "usualGap": 28,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E025",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 40,
+        "usualGap": 30,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E026",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 38,
+        "usualGap": 35,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E027",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 15,
+        "sinceLast": 16,
+        "usualGap": 12,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E028",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 2,
+        "sinceLast": 12,
+        "usualGap": 9,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E029",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 2,
+        "sinceLast": 31,
+        "usualGap": 30,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E030",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 18,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E031",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 6,
+        "sinceLast": 8,
+        "usualGap": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E032",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 22,
+        "usualGap": 21,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E033",
+      "needs": true,
+      "rules": [
+        "F5"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 3,
+        "next": 4,
+        "registeredDaysAgo": 3,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E034",
+      "needs": true,
+      "rules": [
+        "F5",
+        "F6"
+      ],
+      "facts": {
+        "visits": 0,
+        "registeredDaysAgo": 1,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E035",
+      "needs": true,
+      "rules": [
+        "F5"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 10,
+        "registeredDaysAgo": 10,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E036",
+      "needs": true,
+      "rules": [
+        "F1",
+        "F5"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 13,
+        "next": 1,
+        "registeredDaysAgo": 13,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E037",
+      "needs": true,
+      "rules": [
+        "F1",
+        "F5"
+      ],
+      "facts": {
+        "visits": 0,
+        "next": 2,
+        "registeredDaysAgo": 7
+      }
+    },
+    {
+      "code": "E038",
+      "needs": true,
+      "rules": [
+        "F1"
+      ],
+      "facts": {
+        "visits": 2,
+        "sinceLast": 5,
+        "usualGap": 7,
+        "next": 2,
+        "registeredDaysAgo": 12,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E039",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 2,
+        "sinceLast": 6,
+        "usualGap": 6,
+        "next": 8,
+        "registeredDaysAgo": 12,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E040",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 3,
+        "usualGap": 3,
+        "next": 4,
+        "registeredDaysAgo": 9,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E041",
+      "needs": true,
+      "rules": [
+        "F1",
+        "F5"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 5,
+        "next": 2,
+        "registeredDaysAgo": 5,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E042",
+      "needs": true,
+      "rules": [
+        "F3"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 20,
+        "registeredDaysAgo": 20,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E043",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 16,
+        "next": 5,
+        "registeredDaysAgo": 16,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E044",
+      "needs": true,
+      "rules": [
+        "F8"
+      ],
+      "facts": {
+        "visits": 0,
+        "registeredDaysAgo": 30
+      }
+    },
+    {
+      "code": "E045",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 14,
+        "registeredDaysAgo": 14,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E046",
+      "needs": true,
+      "rules": [
+        "F5",
+        "F6"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 2,
+        "registeredDaysAgo": 2,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E047",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 7,
+        "usualGap": 14,
+        "next": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E048",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 5,
+        "usualGap": 14,
+        "next": 9,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E049",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 3,
+        "usualGap": 10,
+        "next": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E050",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 10,
+        "usualGap": 21,
+        "next": 11,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E051",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 10,
+        "usualGap": 21,
+        "next": 11,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E052",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 6,
+        "usualGap": 14,
+        "next": 8,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E053",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 8,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E054",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 2,
+        "usualGap": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E055",
+      "needs": true,
+      "rules": [
+        "F2",
+        "F4"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 30,
+        "usualGap": 28,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E056",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 4,
+        "usualGap": 14,
+        "next": 10,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E057",
+      "needs": true,
+      "rules": [
+        "F2",
+        "F7"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 50,
+        "usualGap": 30,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E058",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 5,
+        "usualGap": 10,
+        "next": 5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E059",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 3,
+        "usualGap": 14,
+        "next": 11,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E060",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 3,
+        "usualGap": 14,
+        "next": 11,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E061",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 6,
+        "next": 8,
+        "registeredDaysAgo": 40,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E062",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 15,
+        "usualGap": 30,
+        "next": 15,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E063",
+      "needs": true,
+      "rules": [
+        "F6"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 10,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E064",
+      "needs": true,
+      "rules": [
+        "F2",
+        "F6",
+        "F7"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 60,
+        "usualGap": 30,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E065",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 8,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E066",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 15,
+        "usualGap": 21,
+        "next": 6,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E067",
+      "needs": true,
+      "rules": [
+        "F6"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 25,
+        "usualGap": 30,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E068",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 28,
+        "usualGap": 30,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E069",
+      "needs": true,
+      "rules": [
+        "F8"
+      ],
+      "facts": {
+        "visits": 0,
+        "registeredDaysAgo": 25,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E070",
+      "needs": true,
+      "rules": [
+        "F1"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 12,
+        "usualGap": 14,
+        "next": 3,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E071",
+      "needs": true,
+      "rules": [
+        "F6"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 5,
+        "usualGap": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E072",
+      "needs": true,
+      "rules": [
+        "F5",
+        "F6"
+      ],
+      "facts": {
+        "visits": 0,
+        "registeredDaysAgo": 3,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E073",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 10,
+        "usualGap": 21,
+        "next": 4,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E074",
+      "needs": true,
+      "rules": [
+        "F6"
+      ],
+      "facts": {
+        "visits": 15,
+        "sinceLast": 6,
+        "usualGap": 10,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E075",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 20,
+        "usualGap": 17,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E076",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 32,
+        "usualGap": 17,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E077",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 10,
+        "usualGap": 3,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E078",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 15,
+        "usualGap": 3,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E079",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 12,
+        "usualGap": 10.5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E080",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 18,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E081",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 6,
+        "sinceLast": 8,
+        "usualGap": 4,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E082",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 6,
+        "sinceLast": 3,
+        "usualGap": 4,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E083",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 6,
+        "sinceLast": 15,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E084",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 14,
+        "usualGap": 15.5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E085",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 17,
+        "usualGap": 15.5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E086",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 12,
+        "usualGap": 10,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E087",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 6,
+        "sinceLast": 8,
+        "usualGap": 10,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E088",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 6,
+        "sinceLast": 12,
+        "usualGap": 8,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E089",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 4,
+        "usualGap": 14,
+        "next": 10,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E090",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 6,
+        "sinceLast": 2,
+        "usualGap": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E091",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 10,
+        "usualGap": 21,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E092",
+      "needs": true,
+      "rules": [
+        "F6"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 5,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E093",
+      "needs": true,
+      "rules": [
+        "F8"
+      ],
+      "facts": {
+        "visits": 0,
+        "registeredDaysAgo": 200
+      }
+    },
+    {
+      "code": "E094",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 7,
+        "usualGap": 14,
+        "next": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E095",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 12,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E096",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 12,
+        "usualGap": 12,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E097",
+      "needs": true,
+      "rules": [
+        "F2",
+        "F6"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 30,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E098",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 2,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E099",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 20,
+        "usualGap": 14,
+        "next": 6,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E100",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 11,
+        "usualGap": 7,
+        "next": 5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E101",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 27,
+        "usualGap": 21,
+        "next": 10,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E102",
+      "needs": true,
+      "rules": [
+        "F1",
+        "F2"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 18,
+        "usualGap": 14,
+        "next": 3,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E103",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 2,
+        "usualGap": 14,
+        "next": -5,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E104",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 5,
+        "sinceLast": 1,
+        "usualGap": 10,
+        "next": -3,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E105",
+      "needs": true,
+      "rules": [
+        "F1",
+        "F2",
+        "F7"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 60,
+        "usualGap": 20,
+        "next": 1,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E106",
+      "needs": true,
+      "rules": [
+        "F2",
+        "F7"
+      ],
+      "facts": {
+        "visits": 3,
+        "sinceLast": 50,
+        "usualGap": 30,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E107",
+      "needs": true,
+      "rules": [
+        "F3"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 25,
+        "registeredDaysAgo": 100,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E108",
+      "needs": true,
+      "rules": [
+        "F3"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 40,
+        "registeredDaysAgo": 100,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E109",
+      "needs": true,
+      "rules": [
+        "F1"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 30,
+        "next": -16,
+        "registeredDaysAgo": 100,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E110",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 10,
+        "registeredDaysAgo": 200,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E111",
+      "needs": true,
+      "rules": [
+        "F2",
+        "F4"
+      ],
+      "facts": {
+        "visits": 20,
+        "sinceLast": 9,
+        "usualGap": 7,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E112",
+      "needs": true,
+      "rules": [
+        "F5",
+        "F6"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 6,
+        "registeredDaysAgo": 6,
+        "lastRecord": "consult"
+      }
+    },
+    {
+      "code": "E113",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 16,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E114",
+      "needs": true,
+      "rules": [
+        "F3"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 16,
+        "registeredDaysAgo": 16,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E115",
+      "needs": true,
+      "rules": [
+        "F7"
+      ],
+      "facts": {
+        "visits": 2,
+        "sinceLast": 45,
+        "usualGap": 50,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E116",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 2,
+        "sinceLast": 44,
+        "usualGap": 50,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E117",
+      "needs": true,
+      "rules": [
+        "F1"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 9,
+        "usualGap": 14,
+        "next": 3,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E118",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 9,
+        "usualGap": 14,
+        "next": 4,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E119",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 5,
+        "usualGap": 14,
+        "next": 9,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E120",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 5,
+        "usualGap": 14,
+        "next": 9,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E121",
+      "needs": true,
+      "rules": [
+        "F5"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 13,
+        "registeredDaysAgo": 13,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E122",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 14,
+        "usualGap": 14,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E123",
+      "needs": true,
+      "rules": [
+        "F2"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 11,
+        "usualGap": 10,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E124",
+      "needs": false,
+      "rules": [],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 14,
+        "registeredDaysAgo": 100,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E125",
+      "needs": true,
+      "rules": [
+        "F3"
+      ],
+      "facts": {
+        "visits": 1,
+        "sinceLast": 15,
+        "registeredDaysAgo": 100,
+        "lastRecord": "visit"
+      }
+    },
+    {
+      "code": "E126",
+      "needs": true,
+      "rules": [
+        "F4"
+      ],
+      "facts": {
+        "visits": 4,
+        "sinceLast": 5,
+        "usualGap": 14,
+        "next": 9,
+        "registeredDaysAgo": 400,
+        "lastRecord": "visit"
+      }
+    }
+  ]
+}
