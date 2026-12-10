@@ -61,6 +61,11 @@ import {
 } from "@/lib/data/merge-customers";
 import { StorageUsage, measureStorage } from "@/lib/utils/storage";
 import type { CoachMissionLog } from "@/lib/ax-coach/types";
+/* 제품 연구 연계 1.0 (2026-12-10) — 기존 자료와 따로 두는 한 칸 */
+import { EMPTY_RND, RndState } from "@/lib/rnd/types";
+import { sanitizeRnd } from "@/lib/rnd/state";
+import { clearForFreshStart } from "@/lib/rnd/actions";
+import { seedRnd } from "@/lib/rnd/seed";
 
 const STORAGE_KEY = "jeongtong-ax-v1";
 
@@ -88,6 +93,14 @@ interface PersistedState {
    * 선택 항목이다 — 이 기능 이전에 저장된 자료도 그대로 열린다 (D-11).
    */
   coachMissions?: CoachMissionLog[];
+  /**
+   * 제품 연구 — 제조 버전 · 시험 · 방문별 제품 반응 · 개선 제안 결정 · 후속 업무.
+   *
+   * 【신규 · 2026-12-10】 방문 기록(visits)과 **따로** 둔다. 방문 기록은 기존
+   * 신청기술(이용주기 · 우선순위)의 입력이라 모양을 바꾸지 않고, 반응은
+   * visitId 로만 잇는다. 이 기능 이전에 저장된 자료도 그대로 열린다.
+   */
+  rnd?: RndState;
   /** 현재 사용자 (향후 Supabase Auth 연동 시 auth 유저와 매핑) */
   currentStaffId?: string;
   seededAt?: string;
@@ -265,6 +278,13 @@ interface StoreValue extends PersistedState {
   ) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   updateStaff: (staff: Staff[]) => void;
+  /** 제품 연구 자료 (늘 채워져 있다 — 없던 기기는 처음 자료) */
+  rnd: RndState;
+  /**
+   * 제품 연구 자료 바꾸기 — lib/rnd/actions.ts 의 순수 함수를 넘긴다.
+   * 화면은 useRnd() 의 이름 붙은 동작을 쓰고, 이것을 직접 부르지 않는다.
+   */
+  updateRnd: (fn: (r: RndState) => RndState) => void;
   /** 실제 운영 시작 — 샘플 고객·방문·이용권을 비우고 빈 상태로 만든다 */
   startFresh: () => void;
   /** 전체 백업 파일로 되돌리기 — 현재 데이터를 백업 시점 상태로 교체한다 */
@@ -327,6 +347,7 @@ function seedState(): PersistedState {
     staff: seedStaff,
     taskOverrides: [],
     settings: DEFAULT_SETTINGS,
+    rnd: seedRnd(),
     seededAt: todayISO(),
   };
 }
@@ -387,6 +408,8 @@ function sanitize(s: PersistedState): {
             (x) => typeof x?.id === "string" && typeof x?.name === "string",
           )
         : seedProducts,
+    // 제품 연구 — 깨진 줄만 빼고 연다 (없으면 처음 자료)
+    rnd: s.rnd ? sanitizeRnd(s.rnd) : seedRnd(),
   };
   return { state, dropped };
 }
@@ -1299,6 +1322,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, staff }));
   }, []);
 
+  const updateRnd = useCallback((fn: (r: RndState) => RndState) => {
+    setState((s) => {
+      const prev = s.rnd ?? EMPTY_RND;
+      const next = fn(prev);
+      return next === prev ? s : { ...s, rnd: next };
+    });
+  }, []);
+
   // ---------- 가져오기 / 복원 ----------
 
   /**
@@ -1335,6 +1366,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : s.settings,
       taskOverrides: [],
       taskFirstSeen: {},
+      // 제품 연구 자료가 든 백업이면 그것으로, 예전 백업이면 지금 것을 그대로 둔다
+      rnd:
+        payload.rnd && typeof payload.rnd === "object"
+          ? sanitizeRnd(payload.rnd)
+          : s.rnd,
     }));
   }, []);
 
@@ -1428,6 +1464,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       taskFirstSeen: {},
       // 견본 기록으로 채워진 Mission 이력도 함께 비운다 — 실제 운영의 첫날이다
       coachMissions: [],
+      // 제조 기록(버전 · 시험)은 견본이 아니라 남기고, 견본 방문에 붙은 반응 · 결정 · 후속만 비운다
+      rnd: clearForFreshStart(s.rnd ?? seedRnd()),
       seededAt: undefined,
       // 가격표는 매장 실제 자료라 샘플이 아니다 — 지우지 않는다
     }));
@@ -1475,6 +1513,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     markCoachMissionVerified,
     updateSettings,
     updateStaff,
+    rnd: state.rnd ?? EMPTY_RND,
+    updateRnd,
     restoreBackup,
     applyRemote,
     importCustomers,

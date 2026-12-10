@@ -115,6 +115,8 @@ export interface ProductVersion {
   fromSuggestionId?: string;
   createdAt: string;
   createdByStaffId?: string;
+  /** 마지막으로 고친 시각 — 두 기기 기록을 합칠 때 나중 것을 고른다 */
+  updatedAt?: string;
   changeLog: RndChangeEntry[];
 }
 
@@ -152,6 +154,7 @@ export interface RndTrial {
   fromSuggestionId?: string;
   staffId?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 // ---------- 고객 반응 (방문 기록에 붙는다) ----------
@@ -315,6 +318,7 @@ export interface RndFollowup {
   doneAt?: string;
   doneByStaffId?: string;
   resultNote?: string;
+  updatedAt?: string;
 }
 
 /** 저장되는 제품 연구 자료 한 벌 */

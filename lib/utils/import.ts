@@ -463,6 +463,8 @@ export interface BackupPayload {
   staff: Staff[];
   branches: Branch[];
   settings?: unknown;
+  /** 제품 연구 자료 (2026-12-10 이후 백업에만 있다 — 없으면 지금 것을 그대로 둔다) */
+  rnd?: unknown;
 }
 
 export interface BackupCheck {
@@ -524,6 +526,7 @@ export function checkBackup(text: string): BackupCheck {
     staff: o.staff as Staff[],
     branches: o.branches as Branch[],
     settings: o.settings,
+    rnd: typeof o.rnd === "object" && o.rnd !== null ? o.rnd : undefined,
   };
 
   return {

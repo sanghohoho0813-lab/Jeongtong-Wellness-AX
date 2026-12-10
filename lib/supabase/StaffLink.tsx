@@ -33,6 +33,8 @@ import {
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useStore } from "@/lib/data/store";
+import { syncRnd, type RndSyncResult } from "./rnd-sync";
+import type { RndState } from "@/lib/rnd/types";
 import { markStaffDevice } from "@/lib/auth/surface";
 import { humanError, staffClient, supabaseConfigured } from "./client";
 import {
@@ -73,6 +75,11 @@ interface LinkValue {
   lastSyncedAt?: string;
   /** 첫 연결 때 서버에 이미 들어 있던 고객 수 */
   remoteCustomerCount: number;
+  /**
+   * 제품 연구 자료의 서버 저장 상태 (2026-12-10 추가).
+   * not_ready = supabase/rnd.sql 이 아직 적용되지 않아 이 기기에만 저장 중
+   */
+  rndServer?: RndSyncResult;
 
   feedback: CustomerFeedbackRow[];
   requests: CustomerRequestRow[];
@@ -129,8 +136,14 @@ const clearLinked = () => {
 
 export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
   const store = useStore();
-  const { ready, customers, visits, memberships, products, staff, branches } = store;
+  const { ready, customers, visits, memberships, products, staff, branches, rnd } = store;
   const applyRemote = store.applyRemote;
+  const updateRnd = store.updateRnd;
+  /* 제품 연구 — 기존 한 바퀴 뒤에 따로 돈다. 실패해도 기존 동기화는 성공으로 둔다 */
+  const rndRef = useRef<RndState>(rnd);
+  rndRef.current = rnd;
+  const rndSent = useRef(new Map<string, string>());
+  const [rndServer, setRndServer] = useState<RndSyncResult | undefined>();
   const setAuthStaff = store.setAuthStaff;
 
   /*
@@ -209,6 +222,20 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
           if (hasWork(plan)) await pushPlan(sb, who.branchId, plan, { isAdmin: admin });
           writeBase(who.branchId, makeBase(plan.merged));
         }
+        try {
+          const r = await syncRnd(
+            sb,
+            who.branchId,
+            rndRef.current,
+            (next) => updateRnd(() => next),
+            rndSent.current,
+            { isAdmin: admin },
+          );
+          setRndServer(r);
+        } catch {
+          // 제품 연구 표 문제로 고객 · 방문 동기화까지 실패로 보이게 하지 않는다
+          setRndServer(undefined);
+        }
         setLastSyncedAt(new Date().toISOString());
         setError("");
       } finally {
@@ -221,7 +248,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [applyRemote],
+    [applyRemote, updateRnd],
   );
 
   const loadInbox = useCallback(async (sb: SupabaseClient, branchId: string) => {
@@ -397,6 +424,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
     products,
     staff,
     branches,
+    rnd,
   ]);
 
   /*
@@ -535,6 +563,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
       error,
       lastSyncedAt,
       remoteCustomerCount,
+      rndServer,
       feedback,
       requests,
       signIn,
@@ -551,6 +580,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
       error,
       lastSyncedAt,
       remoteCustomerCount,
+      rndServer,
       feedback,
       requests,
       signIn,

@@ -299,3 +299,12 @@ export const PaletteIcon = (p: IconProps) => (
     <circle cx="15.2" cy="8.2" r="1" />
   </svg>
 );
+
+/** 플라스크 — 제품 연구 (제조 · 시험 · 비교) */
+export const FlaskIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M9 3h6" />
+    <path d="M10 3v6.2L4.8 18.4A1.8 1.8 0 0 0 6.4 21h11.2a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3" />
+    <path d="M7.5 15h9" />
+  </svg>
+);
