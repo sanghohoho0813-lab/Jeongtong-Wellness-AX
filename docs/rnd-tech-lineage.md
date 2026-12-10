@@ -116,7 +116,7 @@
 |---|---|---|
 | 독립 검증 시나리오 (제조 → 이용 → 반응 → 분석 → 업무 → 개선 → 비교 · 기존 vs 개선 비교시험 · 핵심 계산 · 예외상황) | `npm run verify:rnd` → `docs/verification/rnd-1.0-results.{json,md}` · 화면 `/rnd/verify` | 41건 통과 / 0건 실패 |
 | 제품 연구 단위 시험 (서버 변환 포함) | `npx vitest run lib/rnd lib/supabase/rnd-mappers.test.ts` | 통과 |
-| 브라우저 실주행 | `node qa/rnd.mjs` (회귀 묶음에 등록) | 68건 통과 |
+| 브라우저 실주행 | `node qa/rnd.mjs` (회귀 묶음에 등록) | 71건 통과 |
 
 검증 기록마다 **입력값 · 예상값 · 실제값 · 결과 · 계산 근거**가 남는다. 예상값은 구현에서
 가져오지 않고 가상 자료 표를 손으로 센 값이다.
