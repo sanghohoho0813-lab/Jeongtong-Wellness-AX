@@ -299,22 +299,39 @@ export default function VisitForm({
     setNextManageTime(d.nextManageTime);
     setStaffId(d.staffId);
     setAppliedPrefs(d.appliedPrefs);
+    if (d.rx) {
+      // 그사이 그 버전이 없어졌으면 지금 쓰는 버전으로
+      const known = rx.rnd.versions.some((v) => v.id === d.rx!.versionId);
+      setReactionV({
+        versionId: known ? d.rx.versionId : (rx.current?.id ?? ""),
+        warmth: d.rx.warmth as ReactionValue["warmth"],
+        satisfaction: d.rx.satisfaction as ReactionValue["satisfaction"],
+        discomforts: d.rx.discomforts as ReactionValue["discomforts"],
+        comment: d.rx.comment,
+      });
+    }
     setRestoredAt(d.savedAt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customerId]);
 
-  /* 손으로 친 것(메모 · 금액)이 있을 때만 초안으로 — 저절로 채워진 값은 다시 채워진다 */
+  /* 손으로 친 것(메모 · 금액 · 고른 반응)이 있을 때만 초안으로 — 저절로 채워진 값은 다시 채워진다 */
+  const reactionTouched =
+    !!reactionV.warmth ||
+    !!reactionV.satisfaction ||
+    reactionV.discomforts.length > 0 ||
+    !!reactionV.comment.trim();
   useEffect(() => {
     if (editing || !customerId) return;
-    if (reaction.trim() || amount) {
+    if (reaction.trim() || amount || reactionTouched) {
       saveVisitDraft(customerId, {
         visitDate, visitTime, type, programName, membershipId, parts, reaction, amount,
         nextManage, nextManageTime, staffId, appliedPrefs,
+        rx: reactionTouched ? reactionV : undefined,
       });
     } else {
       clearVisitDraft(customerId);
     }
-  }, [editing, customerId, visitDate, visitTime, type, programName, membershipId, parts, reaction, amount, nextManage, nextManageTime, staffId, appliedPrefs]);
+  }, [editing, customerId, visitDate, visitTime, type, programName, membershipId, parts, reaction, amount, nextManage, nextManageTime, staffId, appliedPrefs, reactionTouched, reactionV]);
 
   /* 창이 닫히면(저장 · 그냥 닫기) 초안을 지운다 — 폰이 화면을 버린 경우에는 이 정리가 돌지 않아 남는다 */
   const draftKey = useRef(customerId);
@@ -455,12 +472,13 @@ export default function VisitForm({
             onClick={() => {
               setReaction("");
               setAmount("");
+              setReactionV({ ...EMPTY_REACTION, versionId: rx.current?.id ?? "" });
               setRestoredAt(null);
               if (customerId) clearVisitDraft(customerId);
             }}
             className="press touch-target shrink-0 rounded-full px-3 text-[0.875rem] font-bold text-ink-sub ring-1 ring-stone-line hover:bg-card"
           >
-            메모 · 금액 지우기
+            적은 내용 지우기
           </button>
         </div>
       )}

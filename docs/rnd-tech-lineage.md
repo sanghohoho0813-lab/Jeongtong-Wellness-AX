@@ -46,6 +46,7 @@
 | 파일 | 무엇을 더했나 |
 |---|---|
 | `components/visits/VisitForm.tsx` | 「사용 제품 · 고객 반응」 칸 + 저장 때 반응을 따로 저장. 기존 칸 · 저장 순서는 그대로 |
+| `lib/ui/visit-draft.ts` | 적다 만 기록 초안에 고른 반응(`rx`, 선택 칸)도 함께 — 반응 칸이 없는 옛 초안도 그대로 읽힌다 |
 | `lib/data/store.tsx` | `rnd` 칸 하나 (읽기 · 고치기 · 백업 복원 · 새로 시작). 다른 칸은 그대로 |
 | `lib/utils/import.ts` · `export.ts` · `lib/data/useBackup.ts` | 백업 파일에 `rnd` 포함 (없는 옛 백업도 그대로 복원) |
 | `lib/supabase/StaffLink.tsx` | 기존 동기화가 끝난 **뒤에** 제품 연구 동기화 한 번 (표가 없으면 조용히 기기 저장) |

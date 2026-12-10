@@ -33,6 +33,17 @@ export interface VisitDraft {
   nextManageTime?: string;
   staffId: string;
   appliedPrefs: string[];
+  /**
+   * 사용 제품 · 고객 반응 (제품 연구 1.0, 2026-12-10) — 칩으로 고른 온열감 ·
+   * 만족도 · 불편도 바쁜 손으로 다시 고르기 번거롭다. 예전 초안에는 없다.
+   */
+  rx?: {
+    versionId: string;
+    warmth?: number;
+    satisfaction?: number;
+    discomforts: string[];
+    comment: string;
+  };
 }
 
 export function saveVisitDraft(customerId: string, d: Omit<VisitDraft, "savedAt">) {
