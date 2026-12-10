@@ -168,9 +168,9 @@ describe("백업 파일 검사", () => {
     customers: [customer()],
     visits: [],
     memberships: [],
-    staff: [{ id: "s1", branchId: "b1", name: "최정철", role: "owner", active: true }],
+    staff: [{ id: "s1", branchId: "b1", name: "한가람", role: "owner", active: true }],
     branches: [{ id: "b1", hqId: "hq", name: "본점", createdAt: "2024-01-01" }],
-    settings: { ownerName: "최정철" },
+    settings: { ownerName: "한가람" },
   };
 
   it("정상 백업이면 건수를 함께 돌려준다", () => {

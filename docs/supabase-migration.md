@@ -93,7 +93,7 @@ RLS 헬퍼(`current_branch_id()`, `is_admin()`)가 전부 이 열을 기준으�
 이 연결이 비어 있으면 **로그인은 되는데 아무 데이터도 안 보이는** 상태가 된다.
 
 ```sql
-update staff set auth_user_id = '<auth.users.id>' where name = '최정철';
+update staff set auth_user_id = '<auth.users.id>' where name = '<대표자 이름>';
 ```
 
 ---

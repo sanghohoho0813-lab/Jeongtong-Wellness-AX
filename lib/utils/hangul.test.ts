@@ -4,7 +4,7 @@ import { initials, isChosungOnly, matchesQuery } from "./hangul";
 describe("초성 추출", () => {
   it("한글 음절의 초성만 뽑는다", () => {
     expect(initials("홍길동")).toBe("ㅎㄱㄷ");
-    expect(initials("최정철")).toBe("ㅊㅈㅊ");
+    expect(initials("한가람")).toBe("ㅎㄱㄹ");
     expect(initials("한복순")).toBe("ㅎㅂㅅ");
   });
 

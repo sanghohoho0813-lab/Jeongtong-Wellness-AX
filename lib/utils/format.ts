@@ -82,7 +82,7 @@ export function displayPhone(phone: string, canSeePhone: boolean): string {
  *
  * 성과 마지막 글자는 남긴다. 완전히 가리면 원장님이 화면을 보며
  * "이분" 이라고 짚을 수가 없어서 도구로 쓸 수 없기 때문이다.
- *   김영희 → 김○희 / 최정철 → 최○철 / 김청하 → 김○하
+ *   김영희 → 김○희 / 한가람 → 한○람 / 김청하 → 김○하
  *   두 글자면 → 김○ / 한 글자면 → ○
  */
 export function maskName(name: string): string {

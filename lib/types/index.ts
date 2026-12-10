@@ -541,7 +541,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   palette: "teal",
   companyName: "정통대왕쑥뜸원",
   branchName: "본점",
-  ownerName: "최정철",
+  // 공개 저장소이므로 가명 — 실제 대표자 성명은 매장 설정에서 입력한다 (2026-12-10)
+  ownerName: "한가람",
   openHours: "10:00 - 20:00",
   careRules: DEFAULT_CARE_RULES,
   opportunityRules: DEFAULT_OPPORTUNITY_RULES,
