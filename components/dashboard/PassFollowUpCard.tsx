@@ -38,6 +38,7 @@ export default function PassFollowUpCard() {
     privacyMode,
     canSeePhone,
     updateCustomer,
+    optedOutIds,
   } = useStore();
   const toast = useToast();
   const [all, setAll] = useState(false);
@@ -139,7 +140,14 @@ export default function PassFollowUpCard() {
               </Link>
               {!r.contacted && (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <PhoneLink phone={c?.phone} canSee={canSeePhone} />
+                  {/* 연락 원치 않는 분은 전화 단추 대신 한 줄 (개발 마감 · 접수일 뒤) */}
+                  {optedOutIds.has(r.customerId) ? (
+                    <span data-contact-excluded className="text-xs font-bold text-amber-800 dark:text-amber-200">
+                      연락 원치 않음 — 먼저 연락하지 않습니다
+                    </span>
+                  ) : (
+                    <PhoneLink phone={c?.phone} canSee={canSeePhone} />
+                  )}
                   <button
                     type="button"
                     onClick={() => markContacted(r.customerId)}

@@ -29,6 +29,16 @@ import {
   versionToRow,
 } from "./rnd-mappers";
 import { toUuid } from "./ids";
+import {
+  dayToRow,
+  outcomeToRow,
+  prefToRow,
+  rowsToPilot,
+  rowsToPrefs,
+  settingsToRow,
+} from "./pilot-mappers";
+import type { ContactPref, PilotDay, PilotOutcome, PilotState } from "@/lib/pilot/types";
+import { LEGACY_DEFAULT } from "@/lib/pilot/legacy";
 
 const SOCK = process.env.JT_PG_SOCKET;
 const PORT = process.env.JT_PG_PORT ?? "55432";
@@ -58,6 +68,10 @@ const RND_TABLES = [
   "rnd_followups",
 ] as const;
 type RndTable = (typeof RND_TABLES)[number];
+
+/* 현장 실증 (개발 마감 · 접수일 뒤) — supabase/pilot.sql */
+const PILOT_TABLES = ["pilot_settings", "pilot_days", "pilot_outcomes", "contact_prefs"] as const;
+type PilotTable = (typeof PILOT_TABLES)[number];
 
 function run(q: string, who: Who): string {
   const as =
@@ -91,18 +105,18 @@ const count = (t: string, who: Who) => Number(run(`select count(*) from ${t};`, 
 /** UPDATE · DELETE 가 실제로 바꾼 줄 수 */
 const affected = (stmt: string, who: Who) => Number(run(`with x as (${stmt} returning 1) select count(*) from x;`, who));
 const json = (rows: unknown[]) => `$J$${JSON.stringify(rows)}$J$::jsonb`;
-const insertRows = (t: RndTable, rows: Record<string, unknown>[]) =>
+const insertRows = (t: RndTable | PilotTable, rows: Record<string, unknown>[]) =>
   `insert into ${t} select * from jsonb_populate_recordset(null::${t}, ${json(rows)});`;
 
 /** supabase-js upsert(onConflict) 와 같은 SQL — 동기화가 같은 줄을 다시 올릴 때 */
-function upsertRows(t: RndTable, rows: Record<string, unknown>[], conflict: string): string {
+function upsertRows(t: RndTable | PilotTable, rows: Record<string, unknown>[], conflict: string): string {
   const cols = Object.keys(rows[0]);
   const keys = conflict.split(",");
   const set = cols.filter((c) => !keys.includes(c)).map((c) => `${c} = excluded.${c}`).join(", ");
   return `insert into ${t} (${cols.join(",")}) select ${cols.join(",")} from jsonb_populate_recordset(null::${t}, ${json(rows)}) on conflict (${conflict}) do update set ${set};`;
 }
 
-const readAll = (t: RndTable, who: Who) =>
+const readAll = (t: RndTable | PilotTable, who: Who) =>
   JSON.parse(run(`select coalesce(json_agg(t), '[]'::json) from ${t} t;`, who)) as Record<string, unknown>[];
 
 // 검증용 환경과 같은 제품 시나리오 (가상 자료)
@@ -252,5 +266,86 @@ describe.skipIf(!SOCK)("격리 DB — 제품 연구 표 · 권한 · 저장/복�
     // 다시 올려도 자료와 권한은 그대로
     expect(count("rnd_product_versions", "ownerA")).toBe(rows.rnd_product_versions.length);
     expect(count("rnd_product_versions", "ownerB")).toBe(0);
+  });
+  // ---------- 현장 실증 (supabase/pilot.sql) ----------
+
+  const C1 = toUuid("test-cus-1");
+  const pilotDay: PilotDay = {
+    date: "2026-12-10",
+    savedAt: "2026-12-10T00:30:00.000Z",
+    savedBy: undefined,
+    customersTotal: 1,
+    legacyLabel: "점검표 (14일)",
+    legacyParams: LEGACY_DEFAULT,
+    engineLabel: "복합조건 판단",
+    legacy: [{ customerId: C1, reasons: ["마지막 방문 뒤 20일 (기준 14일)"], action: "방문 안내 연락", by: "rule", hadPlan: false }],
+    system: [{ customerId: C1, reasons: ["평소 주기 초과"], action: "안부 연락 후 방문 일정 확인", rank: 1, score: 70, category: "revisit_due", hadPlan: false }],
+    optedOut: [],
+  };
+  const pilotState: PilotState = { enabled: true, startedAt: "2026-12-10T00:00:00.000Z", days: [pilotDay], outcomes: [] };
+  const outcome: PilotOutcome = { date: "2026-12-10", customerId: C1, result: "reserved", at: "2026-12-10T02:00:00.000Z", via: "task" };
+  const pref: ContactPref = { customerId: C1, optOut: true, since: "2026-12-10", changedAt: "2026-12-10T02:05:00.000Z", note: "문자만 괜찮다고 하심" };
+
+  it("11. 실증 표 넷이 모두 있고 RLS 가 켜져 있다", () => {
+    const out = run(
+      `select string_agg(relname || ':' || relrowsecurity, ',' order by relname) from pg_class where relname in ('pilot_settings','pilot_days','pilot_outcomes','contact_prefs') and relkind = 'r';`,
+      "super",
+    );
+    for (const t of PILOT_TABLES) expect(out).toContain(`${t}:true`);
+  });
+
+  it("12. 대표는 켜기 · 명단 · 결과 · 연락 의사를 저장하고, 다시 받으면 앱 자료와 같다 (복원)", () => {
+    run(upsertRows("pilot_settings", [settingsToRow(pilotState, BA)], "branch_id"), "ownerA");
+    run(upsertRows("pilot_days", [dayToRow(pilotDay, BA)], "branch_id,date"), "ownerA");
+    run(upsertRows("pilot_outcomes", [outcomeToRow(outcome, BA)], "branch_id,date,customer_id"), "ownerA");
+    run(upsertRows("contact_prefs", [prefToRow(pref, BA)], "branch_id,customer_id"), "ownerA");
+    // 같은 줄을 다시 올려도 늘지 않는다 (동기화 upsert)
+    run(upsertRows("pilot_days", [dayToRow(pilotDay, BA)], "branch_id,date"), "ownerA");
+    for (const t of PILOT_TABLES) expect(count(t, "ownerA"), t).toBe(1);
+    const back = rowsToPilot({
+      settings: readAll("pilot_settings", "ownerA"),
+      days: readAll("pilot_days", "ownerA"),
+      outcomes: readAll("pilot_outcomes", "ownerA"),
+    });
+    expect(back.enabled).toBe(true);
+    expect(back.startedAt).toBe(pilotState.startedAt);
+    expect(back.days).toEqual([pilotDay].map((d) => ({ ...d, savedBy: undefined, virtual: undefined })));
+    expect(back.outcomes).toEqual([{ ...outcome, staffId: undefined, note: undefined }]);
+    expect(rowsToPrefs(readAll("contact_prefs", "ownerA"))).toEqual([{ ...pref, staffId: undefined }]);
+  });
+
+  it("13. 직원은 명단 · 켜기를 볼 수만 있고, 결과 · 연락 의사는 같은 지점 안에서 기록한다", () => {
+    expect(count("pilot_days", "staffA")).toBe(1);
+    expect(affected(`update pilot_days set customers_total = 99`, "staffA")).toBe(0);
+    expect(affected(`update pilot_settings set enabled = false`, "staffA")).toBe(0);
+    expect(err(insertRows("pilot_days", [dayToRow({ ...pilotDay, date: "2026-12-09" }, BA)]), "staffA")).toMatch(/row-level security/);
+    run(upsertRows("pilot_outcomes", [outcomeToRow({ ...outcome, result: "contacted", at: "2026-12-10T03:00:00.000Z", via: "pilot" }, BA)], "branch_id,date,customer_id"), "staffA");
+    expect(run(`select result from pilot_outcomes`, "staffA")).toBe("contacted");
+    run(upsertRows("contact_prefs", [prefToRow({ ...pref, optOut: false, changedAt: "2026-12-10T04:00:00.000Z" }, BA)], "branch_id,customer_id"), "staffA");
+    expect(run(`select opt_out from contact_prefs`, "staffA")).toBe("f");
+    // 다른 지점 이름표로는 못 쓴다
+    expect(err(insertRows("pilot_outcomes", [outcomeToRow({ ...outcome, date: "2026-12-09" }, BB)]), "staffA")).toMatch(/row-level security/);
+    expect(err(insertRows("contact_prefs", [prefToRow({ ...pref, customerId: "x" }, BB)]), "staffA")).toMatch(/row-level security/);
+  });
+
+  it("14. 다른 지점 대표 · 고객 · 퇴사 직원 · 로그인 안 한 사람은 실증 표 넷 모두 0줄", () => {
+    for (const who of ["ownerB", "customerA", "retiredA", "anon"] as const) {
+      for (const t of PILOT_TABLES) expect(count(t, who), `${who} ${t}`).toBe(0);
+    }
+    expect(affected(`delete from pilot_days`, "ownerB")).toBe(0);
+    expect(err(insertRows("pilot_outcomes", [outcomeToRow(outcome, BA)]), "anon")).toMatch(/row-level security|permission denied/);
+  });
+
+  it("15. pilot.sql 을 한 번 더 올려도 오류 없이 끝나고 자료 · 권한은 그대로", () => {
+    const path = `${process.cwd()}/supabase/pilot.sql`;
+    expect(() =>
+      execFileSync(PSQL, ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-h", SOCK!, "-p", PORT, "-U", "postgres", "-d", "postgres", "-f", path], {
+        encoding: "utf8",
+        env: PG_ENV,
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
+    ).not.toThrow();
+    for (const t of PILOT_TABLES) expect(count(t, "ownerA"), t).toBe(1);
+    for (const t of PILOT_TABLES) expect(count(t, "ownerB"), t).toBe(0);
   });
 });

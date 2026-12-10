@@ -67,6 +67,19 @@ import { EMPTY_RND, RndState } from "@/lib/rnd/types";
 import { sanitizeRnd } from "@/lib/rnd/state";
 import { clearForFreshStart } from "@/lib/rnd/actions";
 import { seedRnd } from "@/lib/rnd/seed";
+/* 현장 실증 (개발 마감 · 접수일 뒤) — 날짜별 두 명단 · 직원 결과 · 연락 원치 않음 */
+import { EMPTY_PILOT, type ContactPref, type PilotResult, type PilotState } from "@/lib/pilot/types";
+import {
+  addDay,
+  clearOutcome,
+  resultFromTask,
+  sanitizeContactPrefs,
+  sanitizePilot,
+  setContactPref,
+  setOutcome,
+  undoDeclined,
+} from "@/lib/pilot/state";
+import { buildPilotDay } from "@/lib/pilot/snapshot";
 /* AX 기술검증 2.0 (2026-12-10) — 검증용 가상 자료 환경 (실제 자료와 다른 저장 칸) */
 import {
   REAL_STORAGE_KEY,
@@ -110,6 +123,13 @@ interface PersistedState {
    * visitId 로만 잇는다. 이 기능 이전에 저장된 자료도 그대로 열린다.
    */
   rnd?: RndState;
+  /**
+   * 현장 실증 — 날짜별 「기존 방식 · 시스템」 두 명단과 직원이 남긴 결과.
+   * 【개발 마감 · 접수일 뒤】 켜 둔 동안 그날 처음 열 때 두 명단을 한 번 저장한다.
+   */
+  pilot?: PilotState;
+  /** 고객의 연락 의사 — 「먼저 연락하지 말아 주세요」 (실증과 무관하게 늘 지킨다) */
+  contactPrefs?: ContactPref[];
   /** 현재 사용자 (향후 Supabase Auth 연동 시 auth 유저와 매핑) */
   currentStaffId?: string;
   seededAt?: string;
@@ -271,7 +291,12 @@ interface StoreValue extends PersistedState {
   setTaskStatus: (
     taskId: string,
     status: TaskStatus,
-    extra?: { outcome?: Partial<TaskOutcome>; holdUntil?: string },
+    extra?: {
+      outcome?: Partial<TaskOutcome>;
+      holdUntil?: string;
+      /** 고객이 「앞으로 연락하지 말아 달라」 고 하셨다 — 연락 원치 않음으로 남긴다 */
+      declined?: boolean;
+    },
   ) => void;
   /**
    * AX Coach — 오늘 할 일을 발행한다.
@@ -296,6 +321,28 @@ interface StoreValue extends PersistedState {
    * 화면은 useRnd() 의 이름 붙은 동작을 쓰고, 이것을 직접 부르지 않는다.
    */
   updateRnd: (fn: (r: RndState) => RndState) => void;
+  /** 현장 실증 자료 (늘 채워져 있다 — 꺼져 있으면 enabled=false) */
+  pilot: PilotState;
+  /** 실증 자료 바꾸기 — lib/pilot/state.ts 의 순수 함수를 넘긴다 */
+  updatePilot: (fn: (p: PilotState) => PilotState) => void;
+  /** 고객별 연락 의사 기록 (해제한 것도 남는다) */
+  contactPrefs: ContactPref[];
+  /** 연락 의사 통째로 바꾸기 — 서버 동기화(pilot-sync)만 쓴다 */
+  updateContactPrefs: (fn: (p: ContactPref[]) => ContactPref[]) => void;
+  /** 지금 「연락 원치 않음」 인 고객 id */
+  optedOutIds: Set<string>;
+  /** 연락 원치 않음 기록 · 해제 — 누가 언제 바꿨는지 남는다 */
+  setContactOptOut: (customerId: string, optOut: boolean, note?: string) => void;
+  /**
+   * 실증 화면에서 결과 한 건 남기기 (null 이면 지움).
+   * 「연락 원치 않음」 을 누르면 그 고객의 연락 의사도 함께 바뀐다.
+   */
+  recordPilotOutcome: (
+    date: string,
+    customerId: string,
+    result: PilotResult | null,
+    note?: string,
+  ) => void;
   /** 실제 운영 시작 — 샘플 고객·방문·이용권을 비우고 빈 상태로 만든다 */
   startFresh: () => void;
   /** 전체 백업 파일로 되돌리기 — 현재 데이터를 백업 시점 상태로 교체한다 */
@@ -358,6 +405,8 @@ function verifySeedState(): PersistedState {
     taskOverrides: [],
     settings: ds.settings,
     rnd: ds.rnd,
+    pilot: { ...EMPTY_PILOT },
+    contactPrefs: [],
     coachMissions: [],
     seededAt: todayISO(),
     verifyDataset: ds.verifyDataset,
@@ -398,6 +447,8 @@ function seedState(): PersistedState {
     taskOverrides: [],
     settings: DEFAULT_SETTINGS,
     rnd: seedRnd(),
+    pilot: { ...EMPTY_PILOT },
+    contactPrefs: [],
     seededAt: todayISO(),
   };
 }
@@ -460,6 +511,9 @@ function sanitize(s: PersistedState): {
         : seedProducts,
     // 제품 연구 — 깨진 줄만 빼고 연다 (없으면 처음 자료)
     rnd: s.rnd ? sanitizeRnd(s.rnd) : seedRnd(),
+    // 현장 실증 · 연락 의사 — 이 기능 이전 자료면 빈 칸으로 연다
+    pilot: sanitizePilot(s.pilot),
+    contactPrefs: sanitizeContactPrefs(s.contactPrefs),
   };
   return { state, dropped };
 }
@@ -798,6 +852,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    */
   const privacyMode = state.settings.privacyMode === true;
   const canSeePhone = isManager && !privacyMode;
+
+  /** 지금 「연락 원치 않음」 인 고객 — 후속 연락 목록에서 전화 단추를 감추는 기준 */
+  const optedOutIds = useMemo(
+    () => new Set((state.contactPrefs ?? []).filter((p) => p.optOut).map((p) => p.customerId)),
+    [state.contactPrefs],
+  );
+
+  /*
+    현장 실증 — 켜 둔 동안 그날 처음 열 때 두 명단을 한 번 저장한다.
+    입력은 없다. 이미 그날 명단이 있으면 아무것도 하지 않는다 (나중에 바꾸지 않는다).
+    자정을 넘겨 켜 둔 화면도 다음 날 명단이 생기도록 1분마다 날짜만 본다.
+  */
+  const [pilotToday, setPilotToday] = useState(() => todayISO());
+  useEffect(() => {
+    const t = window.setInterval(() => setPilotToday(todayISO()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const pilotOn = state.pilot?.enabled === true;
+  const pilotHasToday = (state.pilot?.days ?? []).some((d) => d.date === pilotToday);
+  useEffect(() => {
+    // 명단은 대표 · 관리자 기기에서만 만든다 (서버 표도 ADMIN 만 쓴다)
+    if (!ready || !pilotOn || pilotHasToday || !isManager) return;
+    if (pilotToday !== todayISO()) return;
+    const day = buildPilotDay({
+      facts: [...factsById.values()],
+      rules: state.settings.careRules,
+      optedOut: optedOutIds,
+      savedAt: new Date().toISOString(),
+      savedBy: currentStaff?.id,
+      virtual: envRef.current,
+    });
+    setState((s) => ({ ...s, pilot: addDay(s.pilot ?? EMPTY_PILOT, day) }));
+  }, [ready, pilotOn, pilotHasToday, pilotToday, factsById, state.settings.careRules, optedOutIds, currentStaff, isManager]);
 
   /**
    * 직원 바꾸기 — 로그인 상태에서는 아무 일도 하지 않는다.
@@ -1234,7 +1321,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (
       taskId: string,
       status: TaskStatus,
-      extra?: { outcome?: Partial<TaskOutcome>; holdUntil?: string },
+      extra?: { outcome?: Partial<TaskOutcome>; holdUntil?: string; declined?: boolean },
     ) => {
       setState((s) => {
         const generated = generateDailyBriefing(
@@ -1301,7 +1388,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           outcome: nextOutcome,
         };
         const others = s.taskOverrides.filter((t) => t.id !== taskId);
-        return { ...s, customers, taskOverrides: [...others, updated] };
+        const at = updated.statusChangedAt!;
+        /*
+          현장 실증이 켜져 있으면 같은 처리결과를 실증 기록에도 남긴다 — 직원이
+          두 번 적지 않게. 처리 상태(taskOverrides)는 서버 · 백업에 실리지 않아,
+          실증 원본은 따로 남아야 기기를 바꿔도 사라지지 않는다.
+        */
+        let pilot = s.pilot ?? EMPTY_PILOT;
+        if (pilot.enabled) {
+          pilot =
+            status === "done" || status === "hold"
+              ? setOutcome(pilot, {
+                  date: task.date,
+                  customerId: task.customerId,
+                  result: resultFromTask(status, nextOutcome?.contactResult, extra?.declined),
+                  at,
+                  staffId: currentStaff?.id,
+                  note: nextOutcome?.note,
+                  via: "task",
+                })
+              : clearOutcome(pilot, task.date, task.customerId, "task");
+        }
+        const before = (s.pilot ?? EMPTY_PILOT).outcomes.find(
+          (o) => o.date === task.date && o.customerId === task.customerId,
+        );
+        const contactPrefs = extra?.declined
+          ? setContactPref(s.contactPrefs ?? [], task.customerId, true, at, currentStaff?.id, nextOutcome?.note)
+          : undoDeclined(s.contactPrefs ?? [], task.customerId, before, at, currentStaff?.id);
+        return { ...s, customers, taskOverrides: [...others, updated], pilot, contactPrefs };
       });
     },
     [factsById, currentStaff],
@@ -1407,6 +1521,54 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  // ---------- 현장 실증 · 연락 의사 (개발 마감 · 접수일 뒤) ----------
+
+  const updatePilot = useCallback((fn: (p: PilotState) => PilotState) => {
+    setState((s) => {
+      const prev = s.pilot ?? EMPTY_PILOT;
+      const next = fn(prev);
+      return next === prev ? s : { ...s, pilot: next };
+    });
+  }, []);
+
+  const updateContactPrefs = useCallback((fn: (p: ContactPref[]) => ContactPref[]) => {
+    setState((s) => {
+      const prev = s.contactPrefs ?? [];
+      const next = fn(prev);
+      return next === prev ? s : { ...s, contactPrefs: next };
+    });
+  }, []);
+
+  const setContactOptOut = useCallback(
+    (customerId: string, optOut: boolean, note?: string) => {
+      setState((s) => {
+        const prev = s.contactPrefs ?? [];
+        const next = setContactPref(prev, customerId, optOut, new Date().toISOString(), currentStaff?.id, note);
+        return next === prev ? s : { ...s, contactPrefs: next };
+      });
+    },
+    [currentStaff],
+  );
+
+  const recordPilotOutcome = useCallback(
+    (date: string, customerId: string, result: PilotResult | null, note?: string) => {
+      setState((s) => {
+        const at = new Date().toISOString();
+        const prev = s.pilot ?? EMPTY_PILOT;
+        const pilot = result
+          ? setOutcome(prev, { date, customerId, result, at, staffId: currentStaff?.id, note: note?.trim() || undefined, via: "pilot" })
+          : clearOutcome(prev, date, customerId);
+        const before = prev.outcomes.find((o) => o.date === date && o.customerId === customerId);
+        const contactPrefs =
+          result === "declined"
+            ? setContactPref(s.contactPrefs ?? [], customerId, true, at, currentStaff?.id, note)
+            : undoDeclined(s.contactPrefs ?? [], customerId, before, at, currentStaff?.id);
+        return { ...s, pilot, contactPrefs };
+      });
+    },
+    [currentStaff],
+  );
+
   // ---------- 가져오기 / 복원 ----------
 
   /**
@@ -1452,6 +1614,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         payload.rnd && typeof payload.rnd === "object"
           ? sanitizeRnd(payload.rnd)
           : s.rnd,
+      // 현장 실증 · 연락 의사 — 든 백업이면 그것으로, 예전 백업이면 지금 것을 그대로
+      pilot: payload.pilot && typeof payload.pilot === "object" ? sanitizePilot(payload.pilot) : s.pilot,
+      contactPrefs: Array.isArray(payload.contactPrefs)
+        ? sanitizeContactPrefs(payload.contactPrefs)
+        : s.contactPrefs,
     }));
   }, []);
 
@@ -1610,6 +1777,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       coachMissions: [],
       // 제조 기록(버전 · 시험)은 견본이 아니라 남기고, 견본 방문에 붙은 반응 · 결정 · 후속만 비운다
       rnd: clearForFreshStart(s.rnd ?? seedRnd()),
+      // 견본 고객으로 만든 실증 명단 · 연락 의사도 비운다 — 실증은 실제 고객으로 새로 시작
+      pilot: { ...EMPTY_PILOT },
+      contactPrefs: [],
       seededAt: undefined,
       // 가격표는 매장 실제 자료라 샘플이 아니다 — 지우지 않는다
     }));
@@ -1659,6 +1829,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     updateStaff,
     rnd: state.rnd ?? EMPTY_RND,
     updateRnd,
+    pilot: state.pilot ?? EMPTY_PILOT,
+    updatePilot,
+    contactPrefs: state.contactPrefs ?? [],
+    updateContactPrefs,
+    optedOutIds,
+    setContactOptOut,
+    recordPilotOutcome,
     restoreBackup,
     applyRemote,
     importCustomers,

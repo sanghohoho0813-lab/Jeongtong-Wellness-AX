@@ -48,7 +48,7 @@ const STATUS_FILTERS: Array<TaskStatus | "open" | "all"> = [
 ];
 
 export default function BriefingPage() {
-  const { briefingTasks, todayHandled, customers, ready } = useStore();
+  const { briefingTasks, todayHandled, customers, ready, pilot } = useStore();
   const [category, setCategory] = useState<TaskCategory | "all">("all");
   const [status, setStatus] = useState<TaskStatus | "open" | "all">("open");
   const [onlyOpportunity, setOnlyOpportunity] = useState(false);
@@ -151,10 +151,26 @@ export default function BriefingPage() {
           )
         }
         actions={
-          <button type="button" onClick={() => window.print()} className={bandGhost}>
-            <PrinterIcon className="h-4 w-4" />
-            오늘 할 일 인쇄
-          </button>
+          <>
+            <button type="button" onClick={() => window.print()} className={bandGhost}>
+              <PrinterIcon className="h-4 w-4" />
+              오늘 할 일 인쇄
+            </button>
+            {/*
+              현장 실증 (개발 마감 · 접수일 뒤) — 새 줄을 더하지 않고 띠의 단추 줄에.
+              켜 두면 처리완료가 실증 기록에도 남으므로 여기서 할 일은 결과 보기뿐이다.
+            */}
+            <Link href="/briefing/pilot" data-pilot-link className={`${bandGhost} no-print`}>
+              {pilot.enabled ? (
+                <>
+                  <span aria-hidden className="h-2 w-2 rounded-full bg-aqua-300" />
+                  현장 실증 기록 중
+                </>
+              ) : (
+                "현장 실증"
+              )}
+            </Link>
+          </>
         }
         panelClassName="no-print"
         panel={

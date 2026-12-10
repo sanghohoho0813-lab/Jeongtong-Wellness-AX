@@ -46,6 +46,8 @@ export function useBackup(): BackupState {
     settings,
     updateSettings,
     rnd,
+    pilot,
+    contactPrefs,
   } = useStore();
 
   const exportBackup = useCallback(() => {
@@ -57,10 +59,12 @@ export function useBackup(): BackupState {
       branches,
       settings,
       rnd,
+      pilot,
+      contactPrefs,
     });
     downloadFile(file.name, file.content, file.mime);
     updateSettings({ lastBackupAt: new Date().toISOString() });
-  }, [customers, visits, memberships, staff, branches, settings, updateSettings, rnd]);
+  }, [customers, visits, memberships, staff, branches, settings, updateSettings, rnd, pilot, contactPrefs]);
 
   return useMemo(() => {
     const never = !settings.lastBackupAt;

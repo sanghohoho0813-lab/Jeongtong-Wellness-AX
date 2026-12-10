@@ -34,6 +34,9 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useStore } from "@/lib/data/store";
 import { syncRnd, type RndSyncResult } from "./rnd-sync";
+/* 현장 실증 · 연락 의사 (개발 마감 · 접수일 뒤) — 제품 연구 뒤에 따로 돈다 */
+import { syncPilot, type PilotSyncResult } from "./pilot-sync";
+import type { ContactPref, PilotState } from "@/lib/pilot/types";
 import type { RndState } from "@/lib/rnd/types";
 import { markStaffDevice } from "@/lib/auth/surface";
 import { humanError, staffClient, supabaseConfigured } from "./client";
@@ -80,6 +83,8 @@ interface LinkValue {
    * not_ready = supabase/rnd.sql 이 아직 적용되지 않아 이 기기에만 저장 중
    */
   rndServer?: RndSyncResult;
+  /** not_ready = supabase/pilot.sql 이 아직 적용되지 않아 실증 자료를 이 기기에만 저장 중 */
+  pilotServer?: PilotSyncResult;
 
   feedback: CustomerFeedbackRow[];
   requests: CustomerRequestRow[];
@@ -136,7 +141,7 @@ const clearLinked = () => {
 
 export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
   const store = useStore();
-  const { ready, customers, visits, memberships, products, staff, branches, rnd } = store;
+  const { ready, customers, visits, memberships, products, staff, branches, rnd, pilot, contactPrefs } = store;
   const applyRemote = store.applyRemote;
   const updateRnd = store.updateRnd;
   /* 제품 연구 — 기존 한 바퀴 뒤에 따로 돈다. 실패해도 기존 동기화는 성공으로 둔다 */
@@ -144,6 +149,12 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
   rndRef.current = rnd;
   const rndSent = useRef(new Map<string, string>());
   const [rndServer, setRndServer] = useState<RndSyncResult | undefined>();
+  const updatePilot = store.updatePilot;
+  const updateContactPrefs = store.updateContactPrefs;
+  const pilotRef = useRef<{ pilot: PilotState; prefs: ContactPref[] }>({ pilot, prefs: contactPrefs });
+  pilotRef.current = { pilot, prefs: contactPrefs };
+  const pilotSent = useRef(new Map<string, string>());
+  const [pilotServer, setPilotServer] = useState<PilotSyncResult | undefined>();
   const setAuthStaff = store.setAuthStaff;
   /**
    * 검증용 환경 (AX 기술검증 2.0) — 켜져 있는 동안 서버와 주고받지 않는다.
@@ -251,6 +262,26 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
           // 제품 연구 표 문제로 고객 · 방문 동기화까지 실패로 보이게 하지 않는다
           setRndServer(undefined);
         }
+        if (verifyRef.current) return;
+        try {
+          const r = await syncPilot(
+            sb,
+            who.branchId,
+            pilotRef.current,
+            // 받는 사이에 검증용 환경으로 바뀌었으면 서버 자료를 가상 자료 칸에 들이지 않는다
+            (next) => {
+              if (verifyRef.current) return;
+              updatePilot(() => next.pilot);
+              updateContactPrefs(() => next.prefs);
+            },
+            pilotSent.current,
+            { isAdmin: admin },
+          );
+          setPilotServer(r);
+        } catch {
+          // 실증 표 문제로 고객 · 방문 동기화까지 실패로 보이게 하지 않는다
+          setPilotServer(undefined);
+        }
         setLastSyncedAt(new Date().toISOString());
         setError("");
       } finally {
@@ -263,7 +294,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [applyRemote, updateRnd],
+    [applyRemote, updateRnd, updatePilot, updateContactPrefs],
   );
 
   const loadInbox = useCallback(async (sb: SupabaseClient, branchId: string) => {
@@ -442,6 +473,8 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
     staff,
     branches,
     rnd,
+    pilot,
+    contactPrefs,
   ]);
 
   /*
@@ -582,6 +615,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
       lastSyncedAt,
       remoteCustomerCount,
       rndServer,
+      pilotServer,
       // 고객 수신함은 실제 고객이 남긴 것이라 검증용 환경에서는 비워 보인다
       feedback: verifyEnv ? EMPTY_FEEDBACK : feedback,
       requests: verifyEnv ? EMPTY_REQUESTS : requests,
@@ -600,6 +634,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
       lastSyncedAt,
       remoteCustomerCount,
       rndServer,
+      pilotServer,
       feedback,
       requests,
       verifyEnv,

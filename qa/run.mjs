@@ -44,6 +44,7 @@ const SUITES = [
   ["UI/UX 2차 (칩 · 문구 · KPI 접기 · 맨 위로 · 전화)", "ux.mjs", []],
   ["AX 코치 (준비도 · Mission · 실제 Event 검증)", "coach.mjs", []],
   ["촉감", "polish.mjs", []],
+  ["현장 실증 (두 명단 · 차이 · 결과 · 연락 원치 않음 · CSV)", "pilot.mjs", []],
   // 아래 둘은 저장소 자료를 갈아엎으므로 마지막에 둔다
   ["0의 벽", "empty.mjs", []],
   ["대용량", "bulk.mjs", []],

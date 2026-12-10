@@ -465,6 +465,9 @@ export interface BackupPayload {
   settings?: unknown;
   /** 제품 연구 자료 (2026-12-10 이후 백업에만 있다 — 없으면 지금 것을 그대로 둔다) */
   rnd?: unknown;
+  /** 현장 실증 자료 · 연락 의사 (개발 마감 이후 백업에만 있다) */
+  pilot?: unknown;
+  contactPrefs?: unknown;
 }
 
 export interface BackupCheck {
@@ -527,6 +530,8 @@ export function checkBackup(text: string): BackupCheck {
     branches: o.branches as Branch[],
     settings: o.settings,
     rnd: typeof o.rnd === "object" && o.rnd !== null ? o.rnd : undefined,
+    pilot: typeof o.pilot === "object" && o.pilot !== null ? o.pilot : undefined,
+    contactPrefs: Array.isArray(o.contactPrefs) ? o.contactPrefs : undefined,
   };
 
   return {

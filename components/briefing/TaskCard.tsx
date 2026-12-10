@@ -135,7 +135,8 @@ export default function TaskCard({
   /** 그 고객의 상세 화면 안에서는 「고객 상세」 링크가 제자리로 가는 길이라 감춘다 */
   hideDetailLink?: boolean;
 }) {
-  const { customers, staff, setTaskStatus, canSeePhone, privacyMode } = useStore();
+  const { customers, staff, setTaskStatus, canSeePhone, privacyMode, optedOutIds, contactPrefs } =
+    useStore();
   const toast = useToast();
 
   /** 열려 있는 입력 패널 — 처리완료 결과 / 보류 재확인일 */
@@ -151,6 +152,8 @@ export default function TaskCard({
     SalesOpportunityType | undefined
   >();
   const [note, setNote] = useState("");
+  /** 고객이 「앞으로 연락하지 말아 달라」 고 하셨나 — 처리완료와 함께 남긴다 */
+  const [declined, setDeclined] = useState(false);
   const [holdUntil, setHoldUntil] = useState(() => daysFromToday(3));
   /** '판단 이유 · 매출기회 근거'를 펼쳤는지 (종이에는 늘 펼쳐 찍는다) */
   const [detailOpen, setDetailOpen] = useState(false);
@@ -160,6 +163,9 @@ export default function TaskCard({
   if (!customer) return null;
 
   const handlerName = staff.find((s) => s.id === task.handledByStaffId)?.name;
+  /** 연락 원치 않음 — 판단은 그대로 두고 연락 단추만 감춘다 */
+  const optedOut = optedOutIds.has(customer.id);
+  const optOutSince = contactPrefs.find((p) => p.customerId === customer.id)?.since;
 
   const STATUS_TOAST: Record<TaskStatus, string> = {
     pending: "대기 상태로 되돌렸습니다",
@@ -192,6 +198,7 @@ export default function TaskCard({
     setRenewed(!!o?.membershipRenewed);
     setPanelOppType(o?.opportunityType ?? task.opportunity?.type);
     setNote(o?.note ?? "");
+    setDeclined(false);
     setPanel("done");
   };
 
@@ -211,9 +218,14 @@ export default function TaskCard({
         membershipRenewed: panelIsRenewal ? renewed : undefined,
         opportunityType: panelOppType,
       },
+      declined: declined || undefined,
     });
     setPanel(null);
-    toast(`${displayName(customer.name, privacyMode)} · 처리 결과가 저장되었습니다`);
+    toast(
+      declined
+        ? `${displayName(customer.name, privacyMode)} · 처리 결과 저장 · 다음부터 먼저 연락하지 않습니다`
+        : `${displayName(customer.name, privacyMode)} · 처리 결과가 저장되었습니다`,
+    );
   };
 
   const saveHold = () => {
@@ -312,6 +324,18 @@ export default function TaskCard({
             <Badge tone={hero ? "on-dark" : CATEGORY_TONES[task.category]} dot>
               {TASK_CATEGORY_LABELS[task.category]}
             </Badge>
+            {optedOut && (
+              <span
+                data-contact-optout
+                className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[0.7rem] font-extrabold ${
+                  hero
+                    ? "bg-white/15 text-white ring-1 ring-white/25"
+                    : "bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/25"
+                }`}
+              >
+                연락 원치 않음
+              </span>
+            )}
             {/* 「대기」 는 적지 않는다 — 목록이 이미 「미처리」 다. 처리완료 · 보류만 표시 */}
             {!hero && task.status !== "pending" && <TaskStatusBadge status={task.status} />}
             {opp && opp.type !== "none" && (
@@ -461,7 +485,16 @@ export default function TaskCard({
             전화 앱으로 옮겨 적게 하지 않는다.
           */}
           {!compact &&
-            (canSeePhone && customer.phone ? (
+            (optedOut ? (
+              /* 고객이 연락을 원치 않으신다 — 전화 단추를 그리지 않는다 (판단 · 순서는 그대로) */
+              <p
+                data-contact-excluded
+                className={`mt-2 text-xs font-bold ${hero ? "text-white/80" : "text-amber-800 dark:text-amber-200"}`}
+              >
+                고객 요청 — 먼저 연락하지 않습니다
+                {optOutSince ? ` (${formatDateKr(optOutSince)}부터)` : ""}
+              </p>
+            ) : canSeePhone && customer.phone ? (
               <div className="mt-2">
                 <PhoneLink phone={customer.phone} canSee={canSeePhone} onDark={hero} />
               </div>
@@ -625,6 +658,20 @@ export default function TaskCard({
                   이용권 등록
                 </button>
                 </div>
+              )}
+
+              {/* 고객이 연락을 원치 않으셨으면 한 번 눌러 남긴다 — 다음부터 연락 단추가 사라진다 */}
+              {!optedOut && (
+                <button
+                  type="button"
+                  data-declined-toggle
+                  aria-pressed={declined}
+                  onClick={() => setDeclined((v) => !v)}
+                  className={`touch-target mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-colors ${declined ? chipOn : chipOff}`}
+                >
+                  {declined && <CheckIcon className="h-3.5 w-3.5" />}
+                  고객이 연락을 원치 않으심 · 다음부터 연락 제외
+                </button>
               )}
 
               <input

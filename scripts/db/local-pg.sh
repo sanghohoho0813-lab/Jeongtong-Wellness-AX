@@ -57,7 +57,7 @@ case "${1:-}" in
       -o "-c listen_addresses='' -k ${PG_DIR} -p ${PG_PORT} -c timezone=UTC" start >/dev/null
     psql_local -f "${ROOT_DIR}/scripts/db/supabase-shim.sql"
     # 운영에 올리는 순서 그대로 (docs/supabase-migration.md)
-    for f in schema portal auth-hardening rnd; do
+    for f in schema portal auth-hardening rnd pilot; do
       psql_local -f "${ROOT_DIR}/supabase/${f}.sql" >/dev/null
       echo "applied supabase/${f}.sql"
     done

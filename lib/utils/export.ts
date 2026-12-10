@@ -225,6 +225,10 @@ export function buildBackupFile(data: {
   settings: unknown;
   /** 제품 연구 자료 — 제조 버전 · 시험 · 방문 반응 · 결정 · 후속 */
   rnd?: unknown;
+  /** 현장 실증 — 날짜별 두 명단 · 직원 결과 */
+  pilot?: unknown;
+  /** 고객별 연락 의사 (연락 원치 않음) */
+  contactPrefs?: unknown;
 }): { name: string; content: string; mime: string } {
   const d = new Date();
   const stampStr = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;

@@ -13,6 +13,7 @@ import {
   formatRelative,
 } from "@/lib/utils/date";
 import { displayName, displayPhone, formatKrw } from "@/lib/utils/format";
+import { ContactOptOutBanner, ContactPrefRow } from "@/components/customers/ContactPrefNotice";
 import { PhoneLink } from "@/components/ui/PhoneLink";
 import {
   Badge,
@@ -288,6 +289,8 @@ export default function CustomerDetailPage() {
       <div className="flex flex-col card-gap">
         {/* 같은 분이 또 등록돼 있으면 한 줄로 알린다 — 없으면 아무것도 안 그린다 */}
         <MergeCustomerNotice customer={c} />
+        {/* 연락 원치 않는 분이면 맨 위에 한 줄 (개발 마감 · 접수일 뒤) */}
+        <ContactOptOutBanner customerId={c.id} />
         {/*
           상태 요약 — 최근 방문 → 다음 관리일 → 이용권 잔여 → 우선도 순.
 
@@ -1020,6 +1023,8 @@ export default function CustomerDetailPage() {
             </ol>
           )}
         </Fold>
+        {/* 고객이 연락을 원치 않으시면 한 번 눌러 남긴다 — 맨 아래 조용한 한 줄 */}
+        <ContactPrefRow customerId={c.id} />
       </div>
 
       <Modal
