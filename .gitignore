@@ -34,3 +34,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# evidence captures (regenerate: node scripts/evidence/capture.mjs)
+/evidence/

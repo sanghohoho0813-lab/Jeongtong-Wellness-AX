@@ -7,6 +7,7 @@ import { CustomerStatus, SalesOpportunity, TaskStatus } from "@/lib/types";
 import { SparkIcon, XIcon } from "./icons";
 import { SheetGrabber, useSheetDrag } from "./sheet";
 import { keepFieldInView } from "./ViewportVars";
+import { isVerifyEnvOn, VERIFY_ENV_LABEL } from "@/lib/env/verify-env";
 
 // ---------- Card ----------
 
@@ -957,6 +958,15 @@ export function Modal({
   // 서버 렌더에는 document 가 없으므로 마운트 후에만 portal 을 만든다
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  /*
+    검증용 가상 자료 탭이면 창 제목 옆에도 표시한다 (AX 기술검증 2.0) —
+    창이 열리면 맨 위 띠가 흐린 가림막 뒤로 가, 창만 찍은 화면에서는
+    가상 자료라는 것이 안 보였다. 탭마다 다른 값이라 열릴 때 읽는다.
+  */
+  const [verifyTab, setVerifyTab] = useState(false);
+  useEffect(() => {
+    if (open) setVerifyTab(isVerifyEnvOn());
+  }, [open]);
 
   /**
    * 적다 만 것을 지키는 문지기
@@ -1085,7 +1095,14 @@ export function Modal({
         <div {...drag.handleProps} className="shrink-0">
           <SheetGrabber />
           <div className="modal-header flex items-center justify-between gap-3 border-b border-stone-line px-5 pb-3.5 pt-1.5 sm:py-4">
-            <h3 className="truncate text-lg font-extrabold text-ink">{title}</h3>
+            <div className="flex min-w-0 items-center gap-2">
+              <h3 className="truncate text-lg font-extrabold text-ink">{title}</h3>
+              {verifyTab && (
+                <span data-verify-chip className="shrink-0 rounded-full bg-warn px-2 py-0.5 text-[0.75rem] font-extrabold text-[#2A1D05]">
+                  {VERIFY_ENV_LABEL}
+                </span>
+              )}
+            </div>
             {/* 2.75rem(이 앱 기본 글씨에서 약 48px) — 손끝 기준 44px 이상. 2.25rem(약 40px)이던 것을 키웠다 (D-59) */}
             <button
               onClick={tryClose}

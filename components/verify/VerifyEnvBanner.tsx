@@ -30,7 +30,9 @@ export default function VerifyEnvBanner() {
         <span className="rounded-full bg-[#2A1D05] px-2.5 py-0.5 text-[0.8125rem] font-extrabold text-white">
           {VERIFY_ENV_LABEL}
         </span>
-        <span className="text-sm font-bold">
+        {/* 폰에서는 한 줄로 — 띠가 화면을 덜 먹게 (늘 위에 붙어 있으므로) */}
+        <span className="text-[0.8125rem] font-bold sm:hidden">실제 자료와 분리 · 연락처 없음</span>
+        <span className="hidden text-sm font-bold sm:inline">
           실제 고객 자료와 따로 저장됩니다 · 연락처 없음 · 서버로 보내지 않음
           {verifyDataset ? ` · 자료판 ${verifyDataset.version} (${verifyDataset.builtAt} 기준)` : ""}
         </span>
@@ -62,7 +64,7 @@ export default function VerifyEnvBanner() {
               <button
                 type="button"
                 onClick={() => setAsking(true)}
-                className="touch-target rounded-full bg-white/60 px-3 py-1 text-sm font-extrabold ring-1 ring-[#2A1D05]/30 hover:bg-white/80"
+                className="touch-target rounded-full bg-white/60 px-3 py-1 text-[0.8125rem] font-extrabold ring-1 ring-[#2A1D05]/30 hover:bg-white/80 sm:text-sm"
               >
                 처음 상태로
               </button>
@@ -72,7 +74,7 @@ export default function VerifyEnvBanner() {
                   exitVerifyEnv();
                   toast("실제 자료로 돌아왔습니다", "info");
                 }}
-                className="touch-target rounded-full bg-[#2A1D05] px-3 py-1 text-sm font-extrabold text-white hover:brightness-125"
+                className="touch-target rounded-full bg-[#2A1D05] px-3 py-1 text-[0.8125rem] font-extrabold text-white hover:brightness-125 sm:text-sm"
               >
                 실제 자료로 돌아가기
               </button>

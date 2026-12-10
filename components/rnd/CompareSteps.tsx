@@ -130,7 +130,7 @@ export default function CompareSteps({
   for (const k of leftDiscomforts)
     needs.push(`개선 후에도 「${DISCOMFORT_LABELS[k]}」 ${sb.discomfort[k]}건 — 같은 불편이 다시 쌓이는지 지켜봅니다`);
   if (sb.missing.any > 0) needs.push(`개선 후 반응을 적지 않은 방문 ${sb.missing.any}건 — 방문 기록 때 반응을 눌러 주세요`);
-  for (const t of running) needs.push(`진행 중인 시험 「${t.title}」 — 결과를 적어야 끝납니다`);
+  for (const t of running) needs.push(`진행 중인 시험(${t.title}) — 결과를 적어야 끝납니다`);
   if (openForB.length) needs.push(`이 버전에 대한 새 개선 제안 ${openForB.length}건이 승인을 기다립니다`);
 
   return (
@@ -203,7 +203,7 @@ export default function CompareSteps({
 
       {/* ③ */}
       <Box no="③" title="결과" sub={both ? "기록된 고객 반응" : "판단 보류"} data="result">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:grid-cols-2">
           <BigPair
             label="만족도 평균 (5점)"
             before={fmtMean(sa.satisfactionMean)}
@@ -218,7 +218,7 @@ export default function CompareSteps({
             diff={fmtSignedPt(cmp.discomfortRateDiff)}
             good={cmp.discomfortRateDiff === undefined ? undefined : cmp.discomfortRateDiff <= 0}
           />
-          <div className="min-w-0 rounded-btn bg-card-soft px-3 py-2.5 ring-1 ring-stone-line" data-pair-summary>
+          <div className="min-w-0 rounded-btn bg-card-soft px-3 py-2.5 ring-1 ring-stone-line xl:col-span-2" data-pair-summary>
             <p className="text-[0.8125rem] font-bold text-ink-sub">같은 고객 (두 버전 모두 쓰신 분)</p>
             <p className="nowrap-num tabular mt-0.5 text-[1.625rem] font-extrabold leading-tight text-ink">
               {pairs.improved}
@@ -243,7 +243,7 @@ export default function CompareSteps({
             <b className="text-ink">이 개선을 시작한 결정</b>{" "}
             {decision ? (
               <span className="text-ink-soft">
-                「{decision.snapshot.title}」 — {decision.status === "approved" ? "승인" : "보류"} {formatDateKr(decision.decidedAt)}
+                {decision.snapshot.title} — {decision.status === "approved" ? "승인" : "보류"} {formatDateKr(decision.decidedAt)}
               </span>
             ) : (
               <span className="text-ink-sub">제안에서 시작하지 않은 버전입니다 (직접 등록)</span>
@@ -254,7 +254,7 @@ export default function CompareSteps({
             <span className="text-ink-soft">
               {trials.length === 0
                 ? "없음"
-                : trials.map((t) => `「${t.title}」 ${TRIAL_OUTCOME_LABELS[t.outcome]}`).join(" · ")}
+                : trials.map((t) => `${t.title} — ${TRIAL_OUTCOME_LABELS[t.outcome]}`).join(" / ")}
             </span>
           </li>
           <li className="rounded-btn bg-card-soft px-3 py-2 ring-1 ring-stone-line">
