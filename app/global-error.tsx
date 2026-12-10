@@ -20,11 +20,17 @@
 
 import { useState } from "react";
 
-const STORAGE_KEY = "jeongtong-ax-v1";
+import { activeStorageKey } from "@/lib/env/verify-env";
+
+/**
+ * 이 탭이 쓰는 저장 칸 — 보통은 실제 자료 칸, 검증용 환경이면 검증 칸.
+ * (검증 화면에서 난 오류로 「비우기」 를 눌러도 실제 자료는 지워지지 않는다)
+ */
+const storageKey = () => activeStorageKey();
 
 function rescue(): boolean {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey());
     if (!raw) return false;
     const d = new Date();
     const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
@@ -126,7 +132,7 @@ export default function GlobalError({ reset }: { reset: () => void }) {
               <button
                 type="button"
                 onClick={() => {
-                  window.localStorage.removeItem(STORAGE_KEY);
+                  window.localStorage.removeItem(storageKey());
                   window.location.href = "/";
                 }}
                 style={{

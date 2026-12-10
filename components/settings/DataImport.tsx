@@ -49,7 +49,7 @@ function CountTile({
 }
 
 export default function DataImport() {
-  const { customers, importCustomers, restoreBackup } = useStore();
+  const { customers, importCustomers, restoreBackup, verifyEnv } = useStore();
   const toast = useToast();
 
   const csvInput = useRef<HTMLInputElement>(null);
@@ -111,6 +111,21 @@ export default function DataImport() {
     ? csvPreview.fresh.length +
       (dupMode === "update" ? csvPreview.duplicated.length : 0)
     : 0;
+
+  /*
+    검증용 환경에서는 가져오기 · 되돌리기를 막는다 (스토어도 막는다).
+    실제 명부나 백업을 풀면 실제 고객 자료가 「가상 자료」 띠 아래에 섞인다.
+  */
+  if (verifyEnv) {
+    return (
+      <div className="mt-4 border-t border-stone-line pt-4">
+        <p className="rounded-card bg-card-soft px-3.5 py-3 text-sm font-bold leading-relaxed text-ink-sub ring-1 ring-stone-line">
+          지금은 <b>검증용 가상 자료</b>로 보는 중이라 명부 가져오기 · 백업 되돌리기를 쓸 수 없습니다.
+          맨 위 띠의 「실제 자료로 돌아가기」 를 누른 뒤 사용해 주세요.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-4 border-t border-stone-line pt-4">

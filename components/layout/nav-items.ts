@@ -3,6 +3,7 @@ import { canAccessRoute } from "@/lib/auth/permissions";
 import {
   BodyIcon,
   BuildingIcon,
+  CheckIcon,
   ChartIcon,
   ClipboardIcon,
   CompassIcon,
@@ -195,6 +196,11 @@ export const NAV_SECTIONS: NavSection[] = [
         보아야 둘이 이어지는지가 보인다. 탭은 둘 — 셋을 넘기지 않는다.
       */
       { href: "/rnd", label: "제품 연구", icon: FlaskIcon, hint: "제조 버전별 고객 반응 · 개선 전후 비교 · 개선 제안 승인" },
+      /*
+        AX 기술검증 2.0 (2026-12-10) — 같은 가상 자료로 기존 방식과 견준 시험 A~D,
+        그리고 검증용 가상 자료로 실제 화면을 여는 입구. 이 묶음의 셋째(마지막) 탭.
+      */
+      { href: "/proof", label: "기술 검증", icon: CheckIcon, hint: "가상 자료로 기존 방식과 견준 시험 결과 · 검증용 화면" },
     ],
   },
   {
@@ -273,6 +279,7 @@ export const ALL_SCREENS: NavItem[] = [
   { href: "/retention", label: "재방문 관리", icon: RefreshIcon, tone: "brand-3" },
   { href: "/analytics", label: "AX 도입성과", icon: ChartIcon, tone: "brand-4" },
   { href: "/rnd", label: "제품 연구", icon: FlaskIcon, tone: "brand-4" },
+  { href: "/proof", label: "기술 검증", icon: CheckIcon, tone: "brand-4" },
   ...MORE_ITEMS,
 ];
 

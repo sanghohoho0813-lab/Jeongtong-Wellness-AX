@@ -127,6 +127,8 @@ export const ADMIN_ONLY_ROUTES = [
   "/analytics",
   // 제품 연구 연계 1.0 (2026-12-10) — 제조 기록 · 개선 제안 승인은 대표/관리자
   "/rnd",
+  // AX 기술검증 2.0 (2026-12-10) — 시험 결과 · 검증용 가상 자료 환경 입구
+  "/proof",
   "/branches",
   "/settings",
 ] as const;

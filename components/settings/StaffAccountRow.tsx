@@ -18,6 +18,7 @@ import { useState } from "react";
 import { staffClient, humanError } from "@/lib/supabase/client";
 import { useStaffLink } from "@/lib/supabase/StaffLink";
 import { toUuid } from "@/lib/supabase/ids";
+import { useStore } from "@/lib/data/store";
 import { Button, inputCls } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 
@@ -29,6 +30,7 @@ export default function StaffAccountRow({
   staffName: string;
 }) {
   const { phase } = useStaffLink();
+  const { verifyEnv } = useStore();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -37,6 +39,8 @@ export default function StaffAccountRow({
 
   // 서버에 연결돼 있을 때만 의미가 있다 (연결 전에는 이어 줄 계정이 없다)
   if (phase !== "linked" && phase !== "choosing") return null;
+  // 검증용 가상 직원에게 실제 로그인 계정을 이어 주지 않는다
+  if (verifyEnv) return null;
 
   const call = async (fn: "link_staff_account" | "unlink_staff_account") => {
     const sb = staffClient();

@@ -49,6 +49,7 @@ import { useToast } from "@/components/ui/toast";
 import { displayName } from "@/lib/utils/format";
 import { BAND_TITLE_EVENT, BandTitle } from "@/lib/ui/band-title";
 import OfflineBanner from "@/components/ui/OfflineBanner";
+import VerifyEnvBanner from "@/components/verify/VerifyEnvBanner";
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
@@ -961,6 +962,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
         onClose={() => setRecordFor(undefined)}
       />
       <OfflineBanner surface="staff" />
+      {/* 검증용 가상 자료로 돌고 있으면 늘 맨 위에 (AX 기술검증 2.0) */}
+      <VerifyEnvBanner />
       <SaveFailedBanner />
       <SyncFailedBanner />
       <DroppedRecordsBanner />

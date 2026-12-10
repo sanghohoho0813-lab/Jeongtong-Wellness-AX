@@ -145,6 +145,14 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
   const rndSent = useRef(new Map<string, string>());
   const [rndServer, setRndServer] = useState<RndSyncResult | undefined>();
   const setAuthStaff = store.setAuthStaff;
+  /**
+   * 검증용 환경 (AX 기술검증 2.0) — 켜져 있는 동안 서버와 주고받지 않는다.
+   * 가상 자료가 매장 서버로 올라가거나, 서버 자료가 검증 화면에 섞이지 않게.
+   * 도는 중인 한 바퀴도 await 뒤마다 다시 확인해 멈춘다.
+   */
+  const verifyEnv = store.verifyEnv;
+  const verifyRef = useRef(verifyEnv);
+  verifyRef.current = verifyEnv;
 
   /*
     처음에는 "로그인 안 함" 이 아니라 "아직 모른다(checking)" 로 시작한다.
@@ -198,6 +206,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
    */
   const runCycle = useCallback(
     async (sb: SupabaseClient, who: StaffIdentity) => {
+      if (verifyRef.current) return;
       if (running.current) {
         rerun.current = true;
         return;
@@ -207,6 +216,8 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
       const admin = who.role === "owner" || who.role === "manager";
       try {
         const server = await pullAll(sb, who.branchId);
+        // 받는 사이에 검증용 환경으로 바뀌었으면 여기서 멈춘다 (화면 자료가 이제 가상 자료다)
+        if (verifyRef.current) return;
         const base = readBase(who.branchId);
         if (!base) {
           // 이 방식으로 처음 맞추는 기기 — 지금까지처럼 서버를 기준으로 삼는다
@@ -222,6 +233,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
           if (hasWork(plan)) await pushPlan(sb, who.branchId, plan, { isAdmin: admin });
           writeBase(who.branchId, makeBase(plan.merged));
         }
+        if (verifyRef.current) return;
         try {
           const r = await syncRnd(
             sb,
@@ -252,6 +264,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
   );
 
   const loadInbox = useCallback(async (sb: SupabaseClient, branchId: string) => {
+    if (verifyRef.current) return;
     try {
       const inbox = await pullCustomerInbox(sb, branchId);
       setFeedback(inbox.feedback);
@@ -351,7 +364,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
   const resolveFirstSync = useCallback(
     async (choice: "push" | "pull") => {
       const sb = sbRef.current;
-      if (!sb || !identity) return;
+      if (!sb || !identity || verifyRef.current) return;
       setPhase("syncing");
       setError("");
       try {
@@ -383,7 +396,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
 
   const syncNow = useCallback(async () => {
     const sb = sbRef.current;
-    if (!sb || !identity || phase !== "linked") return;
+    if (!sb || !identity || phase !== "linked" || verifyRef.current) return;
     try {
       // 성공하면 runCycle 이 경고를 거둔다. 안 거두면 "다시 시도" 를 눌러
       // 성공해도 화면이 계속 빨간 채로 남아, 원장님은 아직 고장 났다고 읽는다.
@@ -397,7 +410,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
   // ---------- 바뀌면 잠시 뒤 올린다 ----------
 
   useEffect(() => {
-    if (!ready || phase !== "linked" || !identity) return;
+    if (!ready || phase !== "linked" || !identity || verifyEnv) return;
     if (skipNextPush.current) {
       skipNextPush.current = false;
       return;
@@ -417,6 +430,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
     ready,
     phase,
     identity,
+    verifyEnv,
     runCycle,
     customers,
     visits,
@@ -436,7 +450,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
    * 화면이 꺼져 있을 때는 받지 않는다.
    */
   useEffect(() => {
-    if (!ready || phase !== "linked" || !identity) return;
+    if (!ready || phase !== "linked" || !identity || verifyEnv) return;
     const sb = sbRef.current;
     if (!sb) return;
     const visible = () =>
@@ -454,17 +468,17 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("visibilitychange", tick);
       window.removeEventListener("focus", tick);
     };
-  }, [ready, phase, identity, runCycle]);
+  }, [ready, phase, identity, verifyEnv, runCycle]);
 
   // 고객이 남긴 것은 이쪽에서 알 길이 없으니 주기적으로 확인한다.
   // 5분이면 "오늘 남긴 것을 오늘 본다" 에는 충분하고, 서버 호출도 적다.
   useEffect(() => {
-    if (phase !== "linked" || !identity) return;
+    if (phase !== "linked" || !identity || verifyEnv) return;
     const sb = sbRef.current;
     if (!sb) return;
     const t = setInterval(() => void loadInbox(sb, identity.branchId), 5 * 60_000);
     return () => clearInterval(t);
-  }, [phase, identity, loadInbox]);
+  }, [phase, identity, verifyEnv, loadInbox]);
 
   // ---------- 계정 ----------
 
@@ -509,6 +523,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
     async (customerId: string) => {
       const sb = sbRef.current;
       if (!sb || !identity) throw new Error("먼저 매장 계정을 연결해 주세요.");
+      if (verifyRef.current) throw new Error("검증용 가상 자료에서는 고객 연결코드를 만들지 않습니다.");
       try {
         return await issueLinkCode(sb, {
           customerId,
@@ -525,7 +540,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
   const markFeedbackRead = useCallback(
     async (id: string) => {
       const sb = sbRef.current;
-      if (!sb || !identity) return;
+      if (!sb || !identity || verifyRef.current) return;
       const at = new Date().toISOString();
       setFeedback((prev) =>
         prev.map((f) => (f.id === id ? { ...f, readAt: at } : f)),
@@ -542,7 +557,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
   const setRequestStatus = useCallback(
     async (id: string, status: "handled" | "closed") => {
       const sb = sbRef.current;
-      if (!sb || !identity) return;
+      if (!sb || !identity || verifyRef.current) return;
       const at = new Date().toISOString();
       setRequests((prev) =>
         prev.map((r) => (r.id === id ? { ...r, status, handledAt: at } : r)),
@@ -564,8 +579,9 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
       lastSyncedAt,
       remoteCustomerCount,
       rndServer,
-      feedback,
-      requests,
+      // 고객 수신함은 실제 고객이 남긴 것이라 검증용 환경에서는 비워 보인다
+      feedback: verifyEnv ? EMPTY_FEEDBACK : feedback,
+      requests: verifyEnv ? EMPTY_REQUESTS : requests,
       signIn,
       signOut,
       resolveFirstSync,
@@ -583,6 +599,7 @@ export function StaffLinkProvider({ children }: { children: React.ReactNode }) {
       rndServer,
       feedback,
       requests,
+      verifyEnv,
       signIn,
       signOut,
       resolveFirstSync,
@@ -606,6 +623,9 @@ export function useStaffLink(): LinkValue {
   const v = useContext(Ctx);
   return v ?? FALLBACK;
 }
+
+const EMPTY_FEEDBACK: CustomerFeedbackRow[] = [];
+const EMPTY_REQUESTS: CustomerRequestRow[] = [];
 
 const noop = async () => {};
 const FALLBACK: LinkValue = {

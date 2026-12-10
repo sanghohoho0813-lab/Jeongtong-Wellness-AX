@@ -13,6 +13,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -66,8 +67,16 @@ import { EMPTY_RND, RndState } from "@/lib/rnd/types";
 import { sanitizeRnd } from "@/lib/rnd/state";
 import { clearForFreshStart } from "@/lib/rnd/actions";
 import { seedRnd } from "@/lib/rnd/seed";
+/* AX 기술검증 2.0 (2026-12-10) — 검증용 가상 자료 환경 (실제 자료와 다른 저장 칸) */
+import {
+  REAL_STORAGE_KEY,
+  VERIFY_STORAGE_KEY,
+  isVerifyEnvOn,
+  setVerifyEnvFlag,
+} from "@/lib/env/verify-env";
+import { buildVerifyDataset, VERIFY_DATASET_VERSION } from "@/lib/env/verify-dataset";
 
-const STORAGE_KEY = "jeongtong-ax-v1";
+const STORAGE_KEY = REAL_STORAGE_KEY;
 
 interface PersistedState {
   customers: Customer[];
@@ -104,6 +113,8 @@ interface PersistedState {
   /** 현재 사용자 (향후 Supabase Auth 연동 시 auth 유저와 매핑) */
   currentStaffId?: string;
   seededAt?: string;
+  /** 검증용 환경 자료일 때만 — 어떤 판의 가상 자료인가 */
+  verifyDataset?: { version: string; builtAt: string; scenarioShiftDays: number };
 }
 
 export interface NewCoachMissionInput {
@@ -321,6 +332,45 @@ interface StoreValue extends PersistedState {
     mode: "skip" | "update",
   ) => { added: number; updated: number };
   resetData: () => void;
+  /**
+   * 검증용 환경 — 이 탭이 실제 자료가 아닌 검증용 가상 자료로 돌고 있는가.
+   * 켜져 있는 동안 저장은 검증 칸에만, 서버 동기화는 멈춘다.
+   */
+  verifyEnv: boolean;
+  /** 검증용 환경으로 바꾼다. 실제 자료 저장이 실패한 상태면 바꾸지 않고 false */
+  enterVerifyEnv: () => boolean;
+  /** 실제 자료로 돌아간다 (검증 칸의 자료는 남겨 둔다) */
+  exitVerifyEnv: () => void;
+  /** 검증용 가상 자료를 처음 상태로 다시 만든다 (실제 자료는 건드리지 않는다) */
+  resetVerifyEnv: () => void;
+}
+
+/** 검증용 환경의 처음 자료 — 실제 화면이 읽는 모양 그대로 */
+function verifySeedState(): PersistedState {
+  const ds = buildVerifyDataset();
+  return {
+    customers: ds.customers,
+    visits: ds.visits,
+    memberships: ds.memberships,
+    products: seedProducts,
+    branches: ds.branches,
+    staff: ds.staff,
+    taskOverrides: [],
+    settings: ds.settings,
+    rnd: ds.rnd,
+    coachMissions: [],
+    seededAt: todayISO(),
+    verifyDataset: ds.verifyDataset,
+  };
+}
+
+/** 저장 칸에서 읽어 화면이 쓸 수 있는 모양으로 — 없거나 깨졌으면 undefined */
+function readSaved(key: string, base: () => PersistedState) {
+  const raw = window.localStorage.getItem(key);
+  if (!raw) return undefined;
+  const parsed = JSON.parse(raw) as PersistedState;
+  if (!Array.isArray(parsed?.customers) || !Array.isArray(parsed?.visits)) return undefined;
+  return sanitize(migrate({ ...base(), ...parsed }));
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -439,6 +489,13 @@ function migrate(s: PersistedState): PersistedState {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(seedState);
   const [ready, setReady] = useState(false);
+  /**
+   * 검증용 환경 — 화면용 값(verifyEnv)과 저장 · 동기화 판단용 값(envRef)을 따로 둔다.
+   * envRef 는 setState 보다 먼저 바뀌어, 자료가 바뀐 바로 그 렌더의 저장이
+   * 엉뚱한 칸으로 가는 틈이 없다.
+   */
+  const [verifyEnv, setVerifyEnv] = useState(false);
+  const envRef = useRef(false);
   /** 마지막 저장이 실패했는지 — 화면에서 경고를 띄우는 데 쓴다 */
   const [saveFailed, setSaveFailed] = useState(false);
   /** 읽는 중에 건너뛴 기록 — 비어 있지 않으면 화면에 알리고 내려받게 한다 */
@@ -458,15 +515,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    * 저장된 형태가 맞는지만 보고, 비어 있는 상태도 그대로 존중한다.
    */
   useEffect(() => {
+    /*
+     * 검증용 환경으로 켜 둔 탭이면 검증 칸을 연다. 이 표시는 탭마다 따로라
+     * 새 탭은 늘 실제 자료로 열린다 (lib/env/verify-env.ts).
+     */
+    if (isVerifyEnvOn()) {
+      envRef.current = true;
+      setVerifyEnv(true);
+      try {
+        const saved = readSaved(VERIFY_STORAGE_KEY, verifySeedState);
+        // 옛 판이거나 다른 날 만든 자료면 오늘 기준으로 새로 만든다 — 날짜가 어긋나면 판단이 달라진다
+        const fresh =
+          saved &&
+          saved.state.verifyDataset?.version === VERIFY_DATASET_VERSION &&
+          saved.state.verifyDataset?.builtAt === todayISO();
+        setState(fresh ? saved.state : verifySeedState());
+      } catch {
+        setState(verifySeedState());
+      }
+      setReady(true);
+      return;
+    }
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as PersistedState;
-        if (Array.isArray(parsed?.customers) && Array.isArray(parsed?.visits)) {
-          const clean = sanitize(migrate({ ...seedState(), ...parsed }));
-          setState(clean.state);
-          setDroppedRecords(clean.dropped);
-        }
+      const clean = readSaved(STORAGE_KEY, seedState);
+      if (clean) {
+        setState(clean.state);
+        setDroppedRecords(clean.dropped);
       }
     } catch {
       // 복원 실패 시 seed 유지
@@ -483,10 +557,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    */
   useEffect(() => {
     if (!ready) return;
+    // 검증용 환경이면 검증 칸에만 쓴다 — 실제 자료 칸은 그대로 남는다
+    const key = envRef.current ? VERIFY_STORAGE_KEY : STORAGE_KEY;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(key, JSON.stringify(state));
       setSaveFailed(false);
-      setStorage(measureStorage(STORAGE_KEY));
+      setStorage(measureStorage(key));
     } catch {
       setSaveFailed(true);
     }
@@ -681,7 +757,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // 현재 사용자 — 지정되지 않았거나 비활성이면 첫 owner(없으면 첫 직원)
   const currentStaff = useMemo(() => {
     // 로그인한 계정이 있으면 그 사람이다. 고를 여지가 없다
-    if (authStaff) {
+    // (검증용 환경은 가상 직원 명단으로 돈다 — 권한은 아래 isManager 가 여전히 서버 역할로 본다)
+    if (authStaff && !verifyEnv) {
       const mine = state.staff.find((s) => s.id === authStaff.staffId);
       if (mine) return mine;
       // 아직 지점 자료를 못 받아 온 찰나 — 서버가 알려 준 것만으로 세운다
@@ -701,7 +778,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       state.staff.find((s) => s.role === "owner" && s.active) ??
       state.staff[0]
     );
-  }, [state.staff, state.currentStaffId, authStaff]);
+  }, [state.staff, state.currentStaffId, authStaff, verifyEnv]);
 
   /**
    * 관리자인가.
@@ -1339,6 +1416,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    * 브리핑 과제 상태는 기록이 통째로 바뀌면 의미가 없으므로 비운다.
    */
   const applyRemote = useCallback<StoreValue["applyRemote"]>((data, opts) => {
+    // 검증용 환경에는 서버(실제 매장) 자료를 들이지 않는다
+    if (envRef.current) return;
     setState((s) => ({
       ...s,
       customers: data.customers,
@@ -1353,6 +1432,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const restoreBackup = useCallback((payload: BackupPayload) => {
+    // 검증용 환경에 실제 백업을 풀면 실제 고객 자료가 「가상 자료」 띠 아래에 섞인다
+    if (envRef.current) return;
     setState((s) => ({
       ...s,
       customers: payload.customers,
@@ -1382,6 +1463,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    */
   const importCustomers = useCallback(
     (rows: ImportRow[], mode: "skip" | "update") => {
+      if (envRef.current) return { added: 0, updated: 0 };
       const branchId = state.branches[0]?.id ?? "branch-main";
       const today = todayISO();
       let added = 0;
@@ -1444,8 +1526,70 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetData = useCallback(() => {
+    // 검증용 환경에서는 검증 칸만 처음으로 — 실제 자료 칸은 지우지 않는다
+    if (envRef.current) {
+      window.localStorage.removeItem(VERIFY_STORAGE_KEY);
+      setState(verifySeedState());
+      return;
+    }
     window.localStorage.removeItem(STORAGE_KEY);
     setState(seedState());
+  }, []);
+
+  // ---------- 검증용 환경 ----------
+
+  const enterVerifyEnv = useCallback(() => {
+    if (envRef.current) return true;
+    try {
+      // 들어가기 전에 실제 자료를 한 번 더 확실히 저장한다. 못 쓰면 바꾸지 않는다
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      return false;
+    }
+    if (!setVerifyEnvFlag(true)) return false;
+    let next: PersistedState;
+    try {
+      const saved = readSaved(VERIFY_STORAGE_KEY, verifySeedState);
+      next =
+        saved &&
+        saved.state.verifyDataset?.version === VERIFY_DATASET_VERSION &&
+        saved.state.verifyDataset?.builtAt === todayISO()
+          ? saved.state
+          : verifySeedState();
+    } catch {
+      next = verifySeedState();
+    }
+    envRef.current = true;
+    setVerifyEnv(true);
+    setDroppedRecords([]);
+    setState(next);
+    return true;
+  }, [state]);
+
+  const exitVerifyEnv = useCallback(() => {
+    if (!envRef.current) return;
+    setVerifyEnvFlag(false);
+    let next: PersistedState = seedState();
+    let dropped: unknown[] = [];
+    try {
+      const clean = readSaved(STORAGE_KEY, seedState);
+      if (clean) {
+        next = clean.state;
+        dropped = clean.dropped;
+      }
+    } catch {
+      // 못 읽으면 처음 열 때와 같이 처음 자료
+    }
+    envRef.current = false;
+    setVerifyEnv(false);
+    setDroppedRecords(dropped);
+    setState(next);
+  }, []);
+
+  const resetVerifyEnv = useCallback(() => {
+    if (!envRef.current) return;
+    window.localStorage.removeItem(VERIFY_STORAGE_KEY);
+    setState(verifySeedState());
   }, []);
 
   /**
@@ -1520,6 +1664,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     importCustomers,
     startFresh,
     resetData,
+    verifyEnv,
+    enterVerifyEnv,
+    exitVerifyEnv,
+    resetVerifyEnv,
   };
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

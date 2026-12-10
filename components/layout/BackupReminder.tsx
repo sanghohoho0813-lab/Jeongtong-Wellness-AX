@@ -31,7 +31,7 @@ import { todayISO } from "@/lib/utils/date";
 const SNOOZE_KEY = "jt-backup-snooze";
 
 export default function BackupReminder() {
-  const { ready, isManager } = useStore();
+  const { ready, isManager, verifyEnv } = useStore();
   const { stale, never, daysSince, hasData, exportBackup } = useBackup();
   const stage = useDeliveryStage();
   const toast = useToast();
@@ -59,6 +59,8 @@ export default function BackupReminder() {
     "이미 안전한데 왜 자꾸" 가 되고, 정작 위험한 PILOT 에서 무뎌진다.
   */
   if (!ready || !isManager || snoozed || !stale || !hasData) return null;
+  // 검증용 가상 자료는 백업할 대상이 아니다 (실제 자료 백업 알림과 헷갈리지 않게)
+  if (verifyEnv) return null;
   if (stage.stage === "PRODUCTION") return null;
 
   const when = never

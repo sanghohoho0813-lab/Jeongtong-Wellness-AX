@@ -30,7 +30,10 @@ import {
 import { BASELINE, EXISTING_TECH, LineageItem, NEW_TECH } from "@/lib/rnd/lineage";
 import { RND_MODULE } from "@/lib/rnd/types";
 
-const STORE_KEY = "jeongtong-ax-v1";
+import { REAL_STORAGE_KEY } from "@/lib/env/verify-env";
+
+/** 실제 매장 자료 칸 — 검증을 돌려도 이 칸이 그대로인지 보인다 */
+const STORE_KEY = REAL_STORAGE_KEY;
 
 function fingerprint(): string {
   try {
