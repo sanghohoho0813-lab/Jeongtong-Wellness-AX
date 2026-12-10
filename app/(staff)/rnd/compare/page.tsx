@@ -14,7 +14,7 @@
  */
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import StaffBand from "@/components/layout/StaffBand";
 import AiReadyNote from "@/components/ui/AiReadyNote";
 import ChoiceChips from "@/components/ui/ChoiceChips";
@@ -49,6 +49,19 @@ import {
   periodText,
   revisitText,
 } from "@/components/rnd/parts";
+
+/** 기간 — 좁은 칸에서 날짜 가운데가 끊기지 않게 시작 · 끝을 따로 묶는다 */
+function Period({ from, to }: { from?: string; to?: string }) {
+  const t = periodText(from, to);
+  const [a, b] = t.split(" ~ ");
+  return b ? (
+    <>
+      <span className="nowrap-num">{a}</span> <span className="nowrap-num">~ {b}</span>
+    </>
+  ) : (
+    <span className="nowrap-num">{a}</span>
+  );
+}
 
 const VERDICT_TONE = {
   insufficient: "warn",
@@ -234,38 +247,38 @@ export default function ComparePage() {
                 >
                   나란히 보기
                 </SectionTitle>
-                <div className="-mx-1 overflow-x-auto px-1">
-                  <table className="w-full min-w-[34rem] text-[0.9375rem]" data-cmp-table>
-                    <caption className="sr-only">개선 전후 반응 비교표</caption>
-                    <thead>
-                      <tr className="border-b border-stone-line text-left text-[0.8125rem] text-ink-sub">
-                        <th scope="col" className="py-2 pr-3 font-bold">항목</th>
-                        <th scope="col" className="py-2 pr-3 font-bold">{rx.versionName(va.id)}</th>
-                        <th scope="col" className="py-2 pr-3 font-bold">{rx.versionName(vb.id)}</th>
-                        <th scope="col" className="py-2 font-bold">차이 (후 − 전)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-line">
-                      {[
-                        ["측정 기간", periodText(sa.from, sa.to), periodText(sb.from, sb.to), ""],
-                        ["방문 · 고객", `${sa.visits}건 · ${sa.customers}명`, `${sb.visits}건 · ${sb.customers}명`, ""],
-                        ["만족도 기록 (표본)", `${sa.rated}건`, `${sb.rated}건`, sa.sufficient && sb.sufficient ? "판정 가능" : `각 ${MIN_SAMPLE}건부터`],
-                        ["만족도 누락", `${sa.missing.satisfaction}건`, `${sb.missing.satisfaction}건`, ""],
-                        ["만족도 평균 (5점)", fmtMean(sa.satisfactionMean), fmtMean(sb.satisfactionMean), fmtSigned(cmp.satisfactionDiff)],
-                        ["불편을 말한 방문", fmtPct(sa.discomfortRate), fmtPct(sb.discomfortRate), fmtSignedPt(cmp.discomfortRateDiff)],
-                        ["온열감 「알맞음」", fmtPct(sa.warmthRightShare), fmtPct(sb.warmthRightShare), fmtSignedPt(cmp.warmthRightDiff)],
-                        [`${REVISIT_WINDOW_DAYS}일 안 재방문 (참고)`, revisitText(sa), revisitText(sb), fmtSignedPt(cmp.revisitDiff)],
-                      ].map(([k, x, y, d]) => (
-                        <tr key={k}>
-                          <th scope="row" className="py-2 pr-3 text-left font-bold text-ink-soft">{k}</th>
-                          <td className="nowrap-num tabular py-2 pr-3 text-ink">{x}</td>
-                          <td className="nowrap-num tabular py-2 pr-3 text-ink">{y}</td>
-                          <td className="nowrap-num tabular py-2 font-bold text-ink">{d}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                {/*
+                  표(table)로 그렸더니 폰에서 넷째 칸이 화면 밖으로 밀려 옆으로 밀어야
+                  보였다. 항목 이름을 위에 두고 그 아래 「전 · 후 · 차이」 세 칸을
+                  나란히 — 폭이 좁아도 세 값이 한 눈에 들어온다.
+                */}
+                <dl data-cmp-table className="divide-y divide-stone-line rounded-btn ring-1 ring-stone-line">
+                  <div className="grid grid-cols-3 gap-2 bg-card-soft px-3 py-2 text-[0.75rem] font-bold text-ink-sub sm:grid-cols-[12rem_1fr_1fr_1fr]">
+                    <span className="hidden sm:block">항목</span>
+                    <span className="truncate">전 · {va.label}</span>
+                    <span className="truncate">후 · {vb.label}</span>
+                    <span>차이 (후 − 전)</span>
+                  </div>
+                  {(
+                    [
+                    ["측정 기간", <Period key="a" from={sa.from} to={sa.to} />, <Period key="b" from={sb.from} to={sb.to} />, ""],
+                    ["방문 · 고객", `${sa.visits}건 · ${sa.customers}명`, `${sb.visits}건 · ${sb.customers}명`, ""],
+                    ["만족도 기록 (표본)", `${sa.rated}건`, `${sb.rated}건`, sa.sufficient && sb.sufficient ? "판정 가능" : `각 ${MIN_SAMPLE}건부터`],
+                    ["만족도 누락", `${sa.missing.satisfaction}건`, `${sb.missing.satisfaction}건`, ""],
+                    ["만족도 평균 (5점)", fmtMean(sa.satisfactionMean), fmtMean(sb.satisfactionMean), fmtSigned(cmp.satisfactionDiff)],
+                    ["불편을 말한 방문", fmtPct(sa.discomfortRate), fmtPct(sb.discomfortRate), fmtSignedPt(cmp.discomfortRateDiff)],
+                    ["온열감 「알맞음」", fmtPct(sa.warmthRightShare), fmtPct(sb.warmthRightShare), fmtSignedPt(cmp.warmthRightDiff)],
+                    [`${REVISIT_WINDOW_DAYS}일 안 재방문 (참고)`, revisitText(sa), revisitText(sb), fmtSignedPt(cmp.revisitDiff)],
+                    ] as Array<[string, ReactNode, ReactNode, string]>
+                  ).map(([k, x, y, d]) => (
+                    <div key={k} className="grid grid-cols-3 gap-x-2 gap-y-0.5 px-3 py-2 text-[0.9375rem] sm:grid-cols-[12rem_1fr_1fr_1fr]">
+                      <dt className="col-span-3 text-[0.8125rem] font-bold text-ink-soft sm:col-span-1 sm:text-[0.9375rem]">{k}</dt>
+                      <dd className="tabular min-w-0 break-keep text-ink">{x}</dd>
+                      <dd className="tabular min-w-0 break-keep text-ink">{y}</dd>
+                      <dd className="tabular min-w-0 font-bold text-ink">{d || "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
                 <p className="mt-2 text-[0.8125rem] text-ink-sub">
                   재방문 「판정 전」 은 방문 뒤 {REVISIT_WINDOW_DAYS}일이 아직 안 지나 다시 오실지 모르는 방문입니다 — 계산에서 빼고 따로 셉니다.
                 </p>

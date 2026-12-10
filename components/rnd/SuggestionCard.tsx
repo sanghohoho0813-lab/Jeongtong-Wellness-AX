@@ -114,15 +114,17 @@ export default function SuggestionCard({
           누락 <b className={ev.missing ? "text-warn-text" : "text-ink-soft"}>{ev.missing}</b>건
         </span>
         {ev.from && <span className="nowrap-num">{periodText(ev.from, ev.to)}</span>}
-        <button
-          type="button"
-          aria-expanded={showEvidence}
-          onClick={() => setShowEvidence((v) => !v)}
-          className="tap-line font-bold text-aqua-800 underline underline-offset-2 dark:text-aqua-400"
-          data-evidence-toggle
-        >
-          {showEvidence ? "근거 기록 접기" : `근거 기록 ${ev.visitIds.length}건 보기`}
-        </button>
+        {ev.visitIds.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={showEvidence}
+            onClick={() => setShowEvidence((v) => !v)}
+            className="tap-line font-bold text-aqua-800 underline underline-offset-2 dark:text-aqua-400"
+            data-evidence-toggle
+          >
+            {showEvidence ? "근거 기록 접기" : `근거 기록 ${ev.visitIds.length}건 보기`}
+          </button>
+        )}
       </div>
       {showEvidence && (
         <div className="mt-2">

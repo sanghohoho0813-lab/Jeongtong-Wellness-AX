@@ -43,32 +43,40 @@ function fingerprint(): string {
   }
 }
 
-const show = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v, null, 1));
+const show = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
 
+/**
+ * 시험 한 건 — 접힌 줄(ID · 이름 · 결과)을 누르면 입력 · 예상 · 실제 · 근거가 펴진다.
+ * 마흔 건을 모두 펴 두면 폰에서 화면이 스무 장 넘게 이어졌다. 실패한 건은 펴 둔다.
+ */
 function RecordRow({ r }: { r: CheckRecord }) {
   return (
-    <li data-check={r.id} data-pass={r.pass ? "1" : "0"} className="rounded-btn bg-card px-3.5 py-3 ring-1 ring-stone-line">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="nowrap-num font-mono text-[0.8125rem] font-bold text-ink-sub">{r.id}</span>
-        <span className="font-bold text-ink">{r.title}</span>
-        <Badge tone={r.pass ? "positive" : "danger"} dot className="ml-auto">
-          {r.pass ? "PASS" : "FAIL"}
-        </Badge>
-      </div>
-      <p className="mt-1 text-[0.8125rem] text-ink-sub">
-        <b className="text-ink-soft">입력</b> {r.input}
-      </p>
-      <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
-        <div className="min-w-0 rounded-btn bg-card-soft px-2.5 py-1.5 ring-1 ring-stone-line">
-          <p className="text-[0.75rem] font-bold text-ink-sub">예상값</p>
-          <pre className="whitespace-pre-wrap break-all font-mono text-[0.75rem] text-ink">{show(r.expected)}</pre>
+    <li data-check={r.id} data-pass={r.pass ? "1" : "0"}>
+      <details open={!r.pass} className="group rounded-btn bg-card ring-1 ring-stone-line">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 py-2">
+          <span className="nowrap-num w-12 shrink-0 font-mono text-[0.8125rem] font-bold text-ink-sub">{r.id}</span>
+          <span className="min-w-0 flex-1 text-[0.875rem] font-bold leading-snug text-ink">{r.title}</span>
+          <Badge tone={r.pass ? "positive" : "danger"} dot>
+            {r.pass ? "PASS" : "FAIL"}
+          </Badge>
+        </summary>
+        <div className="border-t border-stone-line px-3.5 pb-3 pt-2">
+          <p className="text-[0.8125rem] text-ink-sub">
+            <b className="text-ink-soft">입력</b> {r.input}
+          </p>
+          <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+            <div className="min-w-0 rounded-btn bg-card-soft px-2.5 py-1.5 ring-1 ring-stone-line">
+              <p className="text-[0.75rem] font-bold text-ink-sub">예상값</p>
+              <p className="break-all font-mono text-[0.75rem] text-ink">{show(r.expected)}</p>
+            </div>
+            <div className="min-w-0 rounded-btn bg-card-soft px-2.5 py-1.5 ring-1 ring-stone-line">
+              <p className="text-[0.75rem] font-bold text-ink-sub">실제값</p>
+              <p className="break-all font-mono text-[0.75rem] text-ink">{show(r.actual)}</p>
+            </div>
+          </div>
+          {r.basis && <p className="mt-1 text-[0.75rem] text-ink-sub">계산 근거: {r.basis}</p>}
         </div>
-        <div className="min-w-0 rounded-btn bg-card-soft px-2.5 py-1.5 ring-1 ring-stone-line">
-          <p className="text-[0.75rem] font-bold text-ink-sub">실제값</p>
-          <pre className="whitespace-pre-wrap break-all font-mono text-[0.75rem] text-ink">{show(r.actual)}</pre>
-        </div>
-      </div>
-      {r.basis && <p className="mt-1 text-[0.75rem] text-ink-sub">계산 근거: {r.basis}</p>}
+      </details>
     </li>
   );
 }
@@ -260,7 +268,8 @@ export default function VerifyPage() {
                 >
                   {CHECK_GROUP_LABELS[g]}
                 </SectionTitle>
-                <ul className="space-y-2">
+                <p className="mb-2 text-[0.8125rem] text-ink-sub">줄을 누르면 입력값 · 예상값 · 실제값 · 계산 근거가 펴집니다.</p>
+                <ul className="space-y-1.5">
                   {rows.map((r) => (
                     <RecordRow key={r.id} r={r} />
                   ))}
