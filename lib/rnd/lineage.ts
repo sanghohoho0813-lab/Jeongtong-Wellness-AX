@@ -43,7 +43,7 @@ export interface LineageItem {
 export const RECEIPT = { date: "2026-10-19", label: "공식 접수일" };
 
 /** 이번 개발 직전의 main — 제품 연구 연계를 시작한 기준점 (접수일 뒤) */
-export const BASELINE = { commit: "e0fd26d", date: "2026-11-03", label: "8차 UI/UX 고도화 완료 시점" };
+export const BASELINE = { commit: "e0fd26d", date: "2026-11-04", label: "8차 UI/UX 고도화 완료 시점 · 00:31 KST" };
 
 export const EXISTING_TECH: LineageItem[] = [
   {
