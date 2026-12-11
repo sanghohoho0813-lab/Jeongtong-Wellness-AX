@@ -24,6 +24,8 @@
  *   이름은 파일에서 읽어 비교만 하고, 어디에도 적거나 출력하지 않는다.
  * - 처리 · 반응 · 실증 결과는 이 환경 안에서 버튼을 실제로 눌러 생긴 것이다. 실제 매장 기록이 아니다.
  * - 화면을 고치지 않는다(글자 · 색 · 숨김 없음). 실제 화면에서 사각형으로 잘라 낼 뿐이다.
+ *   단 하나의 예외 — 검증용 고객 이름(지어낸 이름)은 성만 남기고 이름 두 글자를 찍는 순간에만 흐리게 한다
+ *   (김○○). 찍고 나면 화면 글자를 원래대로 돌려놓는다. 흐리지 않은 이름이 남아 있으면 찍지 않고 멈춘다.
  *
  * evidence/ 는 .gitignore 에 있다. 같은 명령으로 언제든 다시 만들 수 있다.
  */
@@ -37,6 +39,10 @@ const OUT = resolve(process.env.EVIDENCE_OUT || join("evidence", `${today}-pdf-s
 const DIR = join(OUT, "shots");
 mkdirSync(DIR, { recursive: true });
 const W = 1440;
+// 검증용 환경은 글자 크기 「크게」(1.31) 로 연다 — 「기본」(1.10) 때와 같은 내용이 한 장에 들어오도록
+// 전체 화면 · 폰 · 옆 메뉴 컷의 세로 길이를 글자가 커진 만큼(약 1.19배) 늘린다. 확대 컷은 영역 크기대로라 그대로.
+const FS = 1.31 / 1.1;
+const tall = (h) => Math.round(h * FS);
 
 const git = (cmd) => {
   try {
@@ -54,6 +60,28 @@ const NAMES = (() => {
   return [...new Set([...seg.matchAll(/name:\s*"([^"]+)"/g)].map((m) => m[1]))];
 })();
 if (NAMES.length < 10) throw new Error("실명 검사 목록을 읽지 못했습니다 — 검사 없이는 찍지 않습니다");
+
+// 검증용 고객의 화면 이름(지어낸 이름) — 번호 ↔ 이름 표(lib/env/verify-names.ts)에서 읽는다
+const VNAME = (() => {
+  const src = readFileSync("lib/env/verify-names.ts", "utf8");
+  const map = {};
+  for (const m of src.matchAll(/^\s+"?(A\d\d|test-cus-\d)"?:\s*"([가-힣]{3})"/gm)) map[m[1].replace(/^test-cus-(\d)$/, "T0$1")] = m[2];
+  return map;
+})();
+if (Object.keys(VNAME).length !== 28) throw new Error(`검증용 고객 이름 표를 읽지 못했습니다 (${Object.keys(VNAME).length}/28)`);
+const VNAMES = Object.values(VNAME);
+/** 화면에서 찾을 때 — 번호(A01 · T01)의 이름 */
+const nm = (code) => VNAME[code] ?? (() => { throw new Error(`이름 표에 없는 번호: ${code}`); })();
+/** 글(캡션 · 설명)에 적을 때 — 성만 남기고 가린 이름 (김○○) */
+const masked = (code) => nm(code)[0] + "○○";
+/** 글 속 「검증고객 A01」 · 「시험고객 01」 · 「A01」 을 가린 이름으로 */
+const humanize = (t) =>
+  typeof t !== "string"
+    ? t
+    : t
+        .replace(/검증고객 (A\d\d)/g, (_, c) => `${masked(c)} 고객`)
+        .replace(/시험고객 (\d\d)/g, (_, n) => `${masked(`T${n}`)} 고객`)
+        .replace(/(?<![A-Za-z0-9_])A(\d\d)(?![0-9])/g, (_, n) => masked(`A${n}`));
 
 const browser = await launch();
 const ctx = await browser.newContext({ viewport: { width: W, height: 900 }, deviceScaleFactor: 2, locale: "ko-KR", timezoneId: "Asia/Seoul", acceptDownloads: true });
@@ -89,7 +117,118 @@ async function guard(page = p, { banner = true } = {}) {
   );
   if (r.hits) throw new Error(`실제 고객 이름이 화면에 보입니다 (${r.hits}건) — 찍지 않습니다: ${page.url()}`);
   if (banner && !r.banner) throw new Error(`「검증용 가상 자료」 띠가 없습니다 — 찍지 않습니다: ${page.url()}`);
+  await blurOn(page);
   checked++;
+}
+
+/**
+ * 이름 가리기 — 검증용 고객 이름(성 + 이름 두 글자)에서 이름 두 글자만 흐리게.
+ * 글자 마디(text node)는 그대로 두고 뒤에 흐린 조각을 잠깐 붙였다가, 찍은 뒤 blurOff 로 원래대로 되돌린다
+ * (React 가 쥐고 있는 글자 마디가 바뀌지 않게). 흐리지 못한 이름이 하나라도 보이면 찍지 않고 멈춘다.
+ */
+let blurred = 0;
+async function blurOn(page) {
+  const r = await page.evaluate((names) => {
+    const re = new RegExp(names.join("|"), "g");
+    const restore = (window.__nameBlurRestore = window.__nameBlurRestore || []);
+    const visible = (el) => {
+      if (!el) return false;
+      const b = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return b.width > 0 && b.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05;
+    };
+    const nodes = [];
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      if (n.parentElement?.closest("script, style, [data-name-blur]")) continue;
+      re.lastIndex = 0;
+      if (re.test(n.data)) nodes.push(n);
+    }
+    let count = 0;
+    const left = [];
+    for (const node of nodes) {
+      const el = node.parentElement;
+      if (el.closest("svg, option, select, textarea")) {
+        if (visible(el)) left.push(`${el.tagName.toLowerCase()}: ${node.data.slice(0, 30)}`);
+        continue;
+      }
+      const data = node.data;
+      const ms = [...data.matchAll(re)];
+      const px = Math.max(4, Math.round(parseFloat(getComputedStyle(el).fontSize) * 0.32));
+      const added = [];
+      let after = node;
+      const put = (x) => {
+        after.after(x);
+        after = x;
+        added.push(x);
+      };
+      node.data = data.slice(0, ms[0].index + 1);
+      ms.forEach((m, i) => {
+        const sp = document.createElement("span");
+        sp.setAttribute("data-name-blur", "");
+        sp.style.filter = `blur(${px}px)`;
+        sp.textContent = m[0].slice(1);
+        put(sp);
+        const end = m.index + m[0].length;
+        const next = i + 1 < ms.length ? ms[i + 1].index + 1 : data.length;
+        if (next > end) put(document.createTextNode(data.slice(end, next)));
+        count++;
+      });
+      restore.push({ node, data, added });
+    }
+    // 고르기 칸 · 한 줄 입력칸에 보이는 이름 — 글자 마디가 없어 감쌀 수 없으므로,
+    // 같은 글꼴로 이름 두 글자 자리를 재서 그 위에 「같은 바탕 + 흐린 같은 글자」 조각을 잠깐 얹는다
+    const ov = (window.__nameBlurOverlays = window.__nameBlurOverlays || []);
+    const ctx2d = document.createElement("canvas").getContext("2d");
+    for (const f of document.querySelectorAll("input, textarea, select")) {
+      const v = f.tagName === "SELECT" ? f.options[f.selectedIndex]?.text ?? "" : f.value;
+      re.lastIndex = 0;
+      const ms = [...v.matchAll(re)];
+      if (!ms.length || !visible(f)) continue;
+      if (f.tagName === "TEXTAREA" || (f.tagName === "INPUT" && f.scrollLeft > 0)) {
+        left.push(`${f.tagName.toLowerCase()} 값: ${v.slice(0, 30)}`);
+        continue;
+      }
+      const cs = getComputedStyle(f);
+      ctx2d.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const r = f.getBoundingClientRect();
+      const x0 = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) + parseFloat(cs.textIndent || "0");
+      const bg = cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)" ? cs.backgroundColor : getComputedStyle(document.body).backgroundColor;
+      const px = Math.max(4, Math.round(parseFloat(cs.fontSize) * 0.32));
+      for (const m of ms) {
+        const x = x0 + ctx2d.measureText(v.slice(0, m.index + 1)).width;
+        const w = ctx2d.measureText(m[0].slice(1)).width;
+        const d = document.createElement("div");
+        d.setAttribute("data-name-blur-overlay", "");
+        Object.assign(d.style, {
+          position: "fixed", left: `${x - 1}px`, top: `${r.top + parseFloat(cs.borderTopWidth) + 1}px`,
+          width: `${w + 4}px`, height: `${r.height - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth) - 2}px`,
+          background: bg, zIndex: "2147483647", pointerEvents: "none", display: "flex", alignItems: "center", overflow: "hidden",
+        });
+        const t = document.createElement("span");
+        Object.assign(t.style, { font: ctx2d.font, color: cs.color, filter: `blur(${px}px)`, whiteSpace: "pre", paddingLeft: "1px" });
+        t.textContent = m[0].slice(1);
+        d.appendChild(t);
+        document.body.appendChild(d);
+        ov.push(d);
+        count++;
+      }
+    }
+    return { count, left };
+  }, VNAMES);
+  if (r.left.length) throw new Error(`흐리지 못한 이름이 보입니다 — 찍지 않습니다: ${page.url()} :: ${r.left.join(" | ")}`);
+  blurred += r.count;
+}
+async function blurOff(page) {
+  await page.evaluate(() => {
+    for (const { node, data, added } of (window.__nameBlurRestore || []).reverse()) {
+      added.forEach((x) => x.remove());
+      node.data = data;
+    }
+    window.__nameBlurRestore = [];
+    (window.__nameBlurOverlays || []).forEach((d) => d.remove());
+    window.__nameBlurOverlays = [];
+  });
 }
 /** 화면 위에 붙어 있는 넓은 띠(머리 · 검증 띠)의 아래 끝 */
 const stickyBottom = (page = p) =>
@@ -172,6 +311,7 @@ const ERA = {
 const shots = [];
 const fileOf = (m) => `${m.no}_${m.func}_${m.purpose}_${m.dev}_${m.kind}.png`;
 function save(m, file, size, url) {
+  for (const k of ["title", "msg", "caption", "aux", "prep"]) m = { ...m, [k]: humanize(m[k]) };
   shots.push({ ...m, cat: CAT[m.cat], catKey: m.cat, era: ERA[m.era] ?? m.era, file: `shots/${file}`, cssSize: size, url, capturedAt: new Date().toISOString() });
   console.log(`✓ ${file} — ${size.join("×")}`);
 }
@@ -179,6 +319,7 @@ function save(m, file, size, url) {
 /** PC 전체 화면 — 브라우저 창 그대로 (옆 메뉴 · 검증 띠 포함) */
 async function pcFull(m, { focus, height = 900 } = {}) {
   m = { ...m, dev: "PC", kind: "full" };
+  height = tall(height);
   await p.setViewportSize({ width: W, height });
   await wait(450);
   if (focus) await scrollUnder(p, p.locator(focus).first());
@@ -188,6 +329,7 @@ async function pcFull(m, { focus, height = 900 } = {}) {
   await guard(p, { banner: m.banner !== false });
   const file = fileOf(m);
   await p.screenshot({ path: join(DIR, file) });
+  await blurOff(p);
   save(m, file, [W, height], new URL(p.url()).pathname + new URL(p.url()).hash);
   await p.setViewportSize({ width: W, height: 900 });
 }
@@ -237,6 +379,7 @@ async function pcCrop(m, { from, nth = 0, to, toNth = 0, toEdge, modal = false, 
   }
   const file = fileOf(m);
   await p.screenshot({ path: join(DIR, file), clip });
+  await blurOff(p);
   save(m, file, [Math.round(clip.width), Math.round(clip.height)], new URL(p.url()).pathname + new URL(p.url()).hash);
   await p.setViewportSize({ width: W, height: 900 });
 }
@@ -249,7 +392,7 @@ async function judgeTail(m) {
 /** PC 옆 메뉴만 (권한 비교) */
 async function pcSidebar(m) {
   m = { ...m, dev: "PC", kind: "crop" };
-  await p.setViewportSize({ width: W, height: 900 });
+  await p.setViewportSize({ width: W, height: tall(900) });
   await p.evaluate(() => window.scrollTo(0, 0));
   await wait(400);
   await toastGone();
@@ -266,13 +409,16 @@ async function pcSidebar(m) {
   });
   if (!right) throw new Error("옆 메뉴를 찾지 못했습니다");
   const file = fileOf(m);
-  await p.screenshot({ path: join(DIR, file), clip: { x: 0, y: 0, width: right, height: 900 } });
-  save(m, file, [right, 900], new URL(p.url()).pathname);
+  await p.screenshot({ path: join(DIR, file), clip: { x: 0, y: 0, width: right, height: tall(900) } });
+  await blurOff(p);
+  save(m, file, [right, tall(900)], new URL(p.url()).pathname);
+  await p.setViewportSize({ width: W, height: 900 });
 }
 
 /** 폰 화면 — 같은 기기 저장소(검증 칸)를 그대로 옮긴 새 창. 폰 창에서 누른 것은 PC 쪽에 남지 않는다 */
 async function phone(m, path, { focus, prepare, height = 844, extra = 12 } = {}) {
   m = { ...m, dev: "모바일", kind: "full" };
+  height = tall(height);
   const state = await p.evaluate(() => ({ ...localStorage }));
   const c = await browser.newContext({ viewport: { width: 390, height }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: "ko-KR", timezoneId: "Asia/Seoul" });
   await c.addInitScript((s) => {
@@ -291,6 +437,7 @@ async function phone(m, path, { focus, prepare, height = 844, extra = 12 } = {})
   await guard(q);
   const file = fileOf(m);
   await q.screenshot({ path: join(DIR, file) });
+  await blurOff(q);
   save(m, file, [390, height], path);
   await c.close();
 }
@@ -305,6 +452,9 @@ await p.getByRole("button", { name: "검증용 가상 자료로 화면 보기" }
 await wait(1300);
 if (!(await p.locator("[data-verify-banner]").count())) throw new Error("검증용 환경으로 들어가지 못했습니다");
 const dataset = await p.evaluate(() => JSON.parse(localStorage.getItem("jeongtong-ax-verify-v1") || "{}").verifyDataset ?? null);
+// 검증용 환경에 들어간 직후의 글자 크기 (끝에서 읽으면 실제 자료로 돌아간 뒤라 그쪽 설정이 읽힌다)
+const fontScale = await p.evaluate(() => document.documentElement.dataset.fontScale ?? null);
+if (fontScale !== "large") throw new Error(`검증용 환경 글자 크기가 「크게」 가 아닙니다: ${fontScale}`);
 const VS = "jeongtong-ax-verify-v1";
 
 // ═════════════════════════════════════════════════════════════
@@ -370,7 +520,7 @@ await phone({
   aux: "#05",
   prep: "05 와 같은 상태",
 }, "/briefing", { height: 1100 });
-const a01Card = await mark('[data-tour="task-card"]', "card-a01", { text: "검증고객 A01" });
+const a01Card = await mark('[data-tour="task-card"]', "card-a01", { text: nm("A01") });
 await p.locator(a01Card).getByRole("button", { name: /왜 이 고객/ }).click();
 await wait(500);
 await pcCrop({
@@ -503,9 +653,9 @@ await pcCrop({
 await pcCrop({
   no: "24", func: "실증", purpose: "기존방식만_근거비교", cat: "D", role: "비교 검증", era: "NEW",
   title: "기존 방식에만 있는 6명 — 기존 방식 근거와 시스템 근거를 나란히",
-  msg: "점검표(14일)로는 연락 대상이지만 시스템은 고르지 않은 6명이 이름별로 남는다. 왜 빠졌는지는 고객 상세 「판단 과정」 에서 확인된다 — 예) A02 는 평소 30일 주기라 아직 때가 아님(#11번 컷).",
+  msg: "점검표(14일)로는 연락 대상이지만 시스템은 고르지 않은 6명이 이름별로 남는다. 왜 빠졌는지는 고객 상세 「판단 과정」 에서 확인된다 — 예) A02 님은 평소 30일 주기라 아직 때가 아님(#11번 컷).",
   caption: "기존 방식만 고른 6명 — 기존 방식 근거 「마지막 방문 뒤 14~30일」 · 시스템 「고르지 않음」, 결과는 칩으로 기록",
-  aux: "#23 · #25 · #11 (A02 가 왜 0점인지)",
+  aux: "#23 · #25 · #11 (A02 님이 왜 0점인지)",
   prep: "「기존 방식만 고른 분」 펼침",
 }, { from: '[data-pilot-group="legacy"]' });
 await p.locator('[data-pilot-group="legacy"]').evaluate((d) => d.removeAttribute("open"));
@@ -552,7 +702,7 @@ await phone({
 });
 
 await go("/briefing", 1400);
-const a07 = await mark('[data-tour="task-card"]', "card-a07", { text: "검증고객 A07" });
+const a07 = await mark('[data-tour="task-card"]', "card-a07", { text: nm("A07") });
 await p.locator(a07).getByRole("button", { name: "처리완료" }).first().click();
 await wait(400);
 await p.locator(a07).getByRole("button", { name: "연락 완료" }).first().click();
@@ -570,7 +720,7 @@ await p.locator(a07).getByRole("button", { name: "완료 저장" }).click();
 await wait(900);
 await toastGone();
 // A20 — 재방문 예약
-const a20 = await mark('[data-tour="task-card"]', "card-a20", { text: "검증고객 A20" });
+const a20 = await mark('[data-tour="task-card"]', "card-a20", { text: nm("A20") });
 await p.locator(a20).getByRole("button", { name: "처리완료" }).first().click();
 await wait(400);
 await p.locator(a20).getByRole("button", { name: "재방문 예약" }).first().click();
@@ -579,7 +729,7 @@ await p.locator(a20).getByRole("button", { name: "완료 저장" }).click();
 await wait(900);
 await toastGone();
 // A14 — 처리하면서 「연락을 원치 않으심」
-const a14 = await mark('[data-tour="task-card"]', "card-a14", { text: "검증고객 A14" });
+const a14 = await mark('[data-tour="task-card"]', "card-a14", { text: nm("A14") });
 await p.locator(a14).getByRole("button", { name: "처리완료" }).first().click();
 await wait(400);
 await p.locator(a14).getByRole("button", { name: "연락 완료" }).first().click();
@@ -719,7 +869,7 @@ await pcCrop({
   prep: "A03 연락 원치 않음 저장 뒤",
 }, { from: "main h1", to: "[data-contact-optout-banner]" });
 await go("/briefing", 1500);
-const a03 = await mark('[data-tour="task-card"]', "card-a03", { text: "검증고객 A03" });
+const a03 = await mark('[data-tour="task-card"]', "card-a03", { text: nm("A03") });
 await pcCrop({
   no: "33", func: "연락원치않음", purpose: "할일카드안내", cat: "D", role: "실행 관리", era: "NEW",
   title: "브리핑 카드 — 「연락 원치 않음」 표시, 순위 · 점수는 그대로",
@@ -1168,6 +1318,13 @@ const meta = {
   dataset,
   dataNote: "검증용 가상 자료(lib/env/verify-dataset.ts) — 실제 고객 자료와 분리, 연락처 없음, 서버로 보내지 않음. 처리 · 반응 · 실증 결과는 이 환경에서 버튼을 눌러 생긴 것(실제 매장 기록 아님).",
   realNameCheck: { names: NAMES.length, screensChecked: checked, hits: 0 },
+  nameBlur: {
+    note: "검증용 고객 이름(지어낸 세 글자 이름)은 찍는 순간 성만 남기고 이름 두 글자를 흐리게 했다. 흐리지 못한 이름이 보이면 찍지 않는다.",
+    blurredSpots: blurred,
+    leftUnblurred: 0,
+  },
+  nameMask: Object.fromEntries(Object.keys(VNAME).map((c) => [c, masked(c)])),
+  fontScale,
   pc: { width: W, deviceScaleFactor: 2 },
   phone: { width: 390, deviceScaleFactor: 3 },
   baseUrl: BASE,
@@ -1176,7 +1333,7 @@ const meta = {
   shots,
 };
 writeFileSync(join(OUT, "shots.json"), JSON.stringify(meta, null, 2));
-console.log(`\n${shots.length}컷 → ${DIR} · 실명 검사 ${checked}회 0건`);
+console.log(`\n${shots.length}컷 → ${DIR} · 실명 검사 ${checked}회 0건 · 이름 흐림 ${blurred}곳`);
 if (errors.length) console.log("페이지 오류:", errors);
 await browser.close();
 process.exit(errors.length ? 1 : 0);

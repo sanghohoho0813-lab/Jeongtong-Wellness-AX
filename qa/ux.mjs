@@ -881,6 +881,33 @@ await pc2.context().close();
   log("PC 고객 목록 — 칸이 머리와 줄을 맞춘다", aligned !== null && aligned <= 1, `${aligned}px`);
   const dangling = await pcx.evaluate(() => [...document.querySelectorAll('[data-tour="customer-row"] p')].some((p) => /·\s*$/.test(p.textContent || "")));
   log("고객 목록 — 줄 끝에 「·」 만 남지 않는다 (번호가 없을 때)", !dangling);
+  // 칸 너비가 rem 이라 글자 「크게」 에서는 오른쪽 네 칸이 커져 고객 칸이 60px 남짓(1440)·0px(1280)로
+  // 줄고 이름이 한 글자씩 접혔다. 고객 칸은 11rem 아래로 줄지 않고, 머리와 줄은 여전히 맞아야 한다.
+  const scale0 = await pcx.evaluate(() => document.documentElement.dataset.fontScale ?? "default");
+  for (const scale of ["default", "large"]) {
+    for (const W of [1280, 1440]) {
+      await pcx.setViewportSize({ width: W, height: 900 });
+      await pcx.evaluate((s) => (document.documentElement.dataset.fontScale = s), scale);
+      await pcx.waitForTimeout(250);
+      const g = await pcx.evaluate(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const rows = [...document.querySelectorAll('[data-tour="customer-row"]')];
+        const nameW = Math.min(...rows.map((a) => a.children[1].getBoundingClientRect().width));
+        const hx = [...document.querySelectorAll("[data-list-head] > span")].map((e) => e.getBoundingClientRect().left);
+        const off = Math.max(
+          ...rows.flatMap((a) => ["visit", "phone", "pass", "next"].map((k, i) => Math.abs((a.querySelector(`[data-col="${k}"]`)?.getBoundingClientRect().left ?? 1e9) - hx[i + 2]))),
+        );
+        return { rem, nameW: Math.round(nameW), min: Math.round(rem * 11), off: Math.round(off) };
+      });
+      log(
+        `PC 고객 목록 — 글자 「${scale === "large" ? "크게" : "기본"}」 ${W}px: 고객 칸이 11rem 아래로 줄지 않고 칸이 머리와 맞는다`,
+        g.nameW >= g.min - 1 && g.off <= 1,
+        `고객 칸 ${g.nameW}px (11rem=${g.min}px) · 어긋남 ${g.off}px`,
+      );
+    }
+  }
+  await pcx.evaluate((s) => (document.documentElement.dataset.fontScale = s), scale0);
+  await pcx.setViewportSize({ width: 1440, height: 900 });
   await pcx.locator("aside [data-inbox-bell]").click();
   await pcx.waitForTimeout(600);
   log("PC — 종을 누르면 같은 알림 창", (await pcx.locator("[data-inbox-sheet]").count()) === 1);

@@ -347,14 +347,20 @@ export default function CustomersPage() {
             (상태 이름 · 「우선」 표시는 줄 안에 글로 그대로 있다)
           */}
           <ul className="rise-stagger divide-y divide-stone-line overflow-hidden rounded-[20px] bg-card shadow-card ring-1 ring-black/[0.04] dark:ring-white/[0.06]">
-          {/* PC 표 머리 — 칸 이름 (1280px 이상에서만) */}
+          {/*
+            PC 표 머리 — 칸 이름 (1280px 이상에서만).
+            칸 너비가 rem 이라 글자 크기 「크게」 에서는 오른쪽 네 칸이 함께 커져, 1440px 에서
+            고객 칸이 60px 남짓으로 줄고 이름이 한 글자씩 접혔다. 고객 칸은 11rem 아래로 줄지 않게 두고
+            오른쪽 네 칸이 제 너비 비율대로 줄어든다(머리와 줄이 같은 규칙이라 칸이 맞는다).
+            「기본」 글자에서 1440px 이상이면 고객 칸이 이미 11rem 보다 넓어 달라지는 것이 없다.
+          */}
           <li aria-hidden data-list-head className="hidden items-center gap-4 bg-card-soft px-4 py-2.5 text-[0.8125rem] font-extrabold text-ink-sub xl:flex">
             <span className="w-11 shrink-0" />
-            <span className="min-w-0 flex-1">고객</span>
-            <span className="w-32 shrink-0">방문</span>
-            <span className="w-36 shrink-0">연락처</span>
-            <span className="w-40 shrink-0">이용권</span>
-            <span className="w-28 shrink-0">다음 관리일</span>
+            <span className="min-w-0 flex-1 xl:min-w-[11rem]">고객</span>
+            <span className="w-32 min-w-0 shrink">방문</span>
+            <span className="w-36 min-w-0 shrink">연락처</span>
+            <span className="w-40 min-w-0 shrink">이용권</span>
+            <span className="w-28 min-w-0 shrink">다음 관리일</span>
             <span className="w-5 shrink-0" />
           </li>
           {visibleRows.map((d) => (
@@ -386,7 +392,7 @@ export default function CustomersPage() {
                 연락처는 좁은 화면에서 감춘다 — 목록에서 하는 일은
                 번호를 읽는 게 아니라 사람을 고르는 것이다.
               */}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 xl:min-w-[11rem]">
                 {/*
                   이름이 먼저다. 다만 이름 쪽을 shrink-0 으로 못 박아 두었더니
                   아주 긴 이름에서는 상태 배지가 화면 밖으로 밀려 아예 보이지
@@ -544,7 +550,7 @@ export default function CustomersPage() {
                 오른쪽이 텅 빈 채 이름 아래로 세 줄을 읽어야 했다. 같은 값을
                 열로 세우면 스무 줄을 위아래로 훑으며 비교할 수 있다.
               */}
-              <span className="hidden w-32 shrink-0 xl:block" data-col="visit">
+              <span className="hidden w-32 min-w-0 shrink xl:block" data-col="visit">
                 <span className="block text-[0.9375rem] font-bold text-ink-soft">
                   {d.visitCount > 0 ? `방문 ${d.visitCount}회` : "아직 방문 없음"}
                 </span>
@@ -554,12 +560,12 @@ export default function CustomersPage() {
                   </span>
                 )}
               </span>
-              <span className="nowrap-num tabular hidden w-36 shrink-0 text-[0.9375rem] text-ink-soft xl:block" data-col="phone">
+              <span className="nowrap-num tabular hidden w-36 min-w-0 shrink truncate text-[0.9375rem] text-ink-soft xl:block" data-col="phone">
                 {displayPhone(d.customer.phone, canSeePhone) || (
                   <span className="text-ink-faint">번호 없음</span>
                 )}
               </span>
-              <span className="hidden w-40 shrink-0 xl:block" data-col="pass">
+              <span className="hidden w-40 min-w-0 shrink xl:block" data-col="pass">
                 {d.activeMembership ? (
                   (() => {
                     const m = d.activeMembership;
@@ -585,7 +591,7 @@ export default function CustomersPage() {
                   <span className="text-[0.9375rem] font-bold text-ink-faint">이용권 없음</span>
                 )}
               </span>
-              <span className="hidden w-28 shrink-0 xl:block" data-col="next">
+              <span className="hidden w-28 min-w-0 shrink xl:block" data-col="next">
                 {(() => {
                   const date = d.customer.nextManageDate;
                   const over = date ? daysAgo(date) >= 0 : false;
