@@ -144,45 +144,55 @@ export function Fold({
       data-tour={dataTour}
       className={`${variant === "card" ? "rounded-card bg-card shadow-card ring-1 ring-stone-line" : ""} ${className}`}
     >
+      {/*
+        제목 줄과 단추(저장 · 부위 수정 …)는 한 줄에 다 들어가지 않으면 단추가 아랫줄 오른쪽으로 내려간다.
+        예전에는 단추를 줄이지 않고 제목 쪽을 줄였더니, 폰 + 글자 「크게」 에서 「주요 케어 부위」 가
+        한 글자씩 세로로 접혔다. 제목 묶음은 제 글자 폭(auto)을 먼저 차지하고, 넓은 화면에서는 예전처럼 한 줄이다.
+        제목과 숫자 배지도 서로 줄을 바꿀 수 있게 해 둔다(제목이 두 줄을 넘지 않게).
+      */}
       <div
-        className={`flex items-center gap-2 px-4 sm:px-5 ${
+        className={`flex flex-wrap items-center gap-x-2 px-4 sm:px-5 ${
           variant === "plain" ? "rounded-card bg-card shadow-card ring-1 ring-stone-line" : ""
         }`}
       >
-        <Hint text={hint} title={label}>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-expanded={open}
-            aria-controls={bodyId}
-            className="flex min-h-[3.75rem] min-w-0 flex-1 items-center gap-3 py-2 text-left"
-          >
-            {icon && (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-aqua-50 text-aqua-700 ring-1 ring-aqua-100 dark:text-aqua-400">
-                {icon}
+        <div className="flex min-w-0 flex-auto items-center gap-2">
+          <Hint text={hint} title={label}>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-expanded={open}
+              aria-controls={bodyId}
+              className="flex min-h-[3.75rem] min-w-0 flex-1 items-center gap-3 py-2 text-left"
+            >
+              {icon && (
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-aqua-50 text-aqua-700 ring-1 ring-aqua-100 dark:text-aqua-400">
+                  {icon}
+                </span>
+              )}
+              <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                {/* 제목은 자르지 않는다 — 좁은 폰 + 큰 글씨에서는 두 줄로 내려쓴다 */}
+                <span className="min-w-0 text-[1.0625rem] font-extrabold leading-snug text-ink [word-break:keep-all]">
+                  {title}
+                </span>
+                {badge !== undefined && badge !== null && badge !== "" && (
+                  <span className="nowrap-num shrink-0 rounded-full bg-stone-bg px-2.5 py-0.5 text-[0.8125rem] font-bold text-ink-sub ring-1 ring-stone-line">
+                    {badge}
+                  </span>
+                )}
               </span>
-            )}
-            {/* 제목은 자르지 않는다 — 좁은 폰 + 큰 글씨에서는 두 줄로 내려쓴다 */}
-            <span className="min-w-0 text-[1.0625rem] font-extrabold leading-snug text-ink [word-break:keep-all]">
-              {title}
-            </span>
-            {badge !== undefined && badge !== null && badge !== "" && (
-              <span className="nowrap-num shrink-0 rounded-full bg-stone-bg px-2.5 py-0.5 text-[0.8125rem] font-bold text-ink-sub ring-1 ring-stone-line">
-                {badge}
-              </span>
-            )}
-            <ChevronRightIcon
-              className={`ml-auto h-5 w-5 shrink-0 text-ink-faint transition-transform ${
-                open ? "-rotate-90" : "rotate-90"
-              }`}
-            />
-          </button>
-        </Hint>
-        {/* 폰에는 「올리기」 가 없다 — ⓘ 를 누르면 제목 아래 한 줄로 */}
-        <span className="[@media(hover:hover)]:hidden">
-          <InfoButton text={hint} title={label} open={info} onToggle={() => setInfo((v) => !v)} />
-        </span>
-        {open && action && <div className="shrink-0">{action}</div>}
+              <ChevronRightIcon
+                className={`ml-auto h-5 w-5 shrink-0 text-ink-faint transition-transform ${
+                  open ? "-rotate-90" : "rotate-90"
+                }`}
+              />
+            </button>
+          </Hint>
+          {/* 폰에는 「올리기」 가 없다 — ⓘ 를 누르면 제목 아래 한 줄로 */}
+          <span className="[@media(hover:hover)]:hidden">
+            <InfoButton text={hint} title={label} open={info} onToggle={() => setInfo((v) => !v)} />
+          </span>
+        </div>
+        {open && action && <div className="ml-auto shrink-0 py-1">{action}</div>}
       </div>
       {info && (
         <p className="-mt-1 px-4 pb-3 text-[0.875rem] leading-snug text-ink-sub sm:px-5">

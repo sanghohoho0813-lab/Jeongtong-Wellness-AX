@@ -1234,6 +1234,42 @@ await pc2.context().close();
   await c22b.close();
 }
 
+/* ── 접는 칸 제목 줄 — 폰 · 글자 「크게」 ──
+   단추(저장 · 부위 수정 …)를 줄이지 않고 제목 쪽을 줄였더니 「주요 케어 부위」 가 한 글자씩 세로로 접혔다.
+   폰에서는 단추가 아랫줄로 내려가고 제목은 두 줄을 넘지 않는다. PC 에서는 예전처럼 같은 줄. */
+{
+  const res = [];
+  for (const [W, H, phone] of [[390, 844, true], [1440, 900, false]]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: H }, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
+    const f = await cx.newPage();
+    f.on("pageerror", (e) => errs.push(String(e).slice(0, 130)));
+    await go(f, "/customers", 1200);
+    const href = await f.locator('a[data-tour="customer-row"]').first().getAttribute("href");
+    await go(f, href, 1300);
+    await f.evaluate(() => (document.documentElement.dataset.fontScale = "large"));
+    await f.evaluate(() => document.querySelectorAll('[data-fold][data-open="false"] button[aria-controls]').forEach((b) => b.click()));
+    await f.waitForTimeout(500);
+    res.push(
+      await f.evaluate(() =>
+        [...document.querySelectorAll("[data-fold]")].map((fold) => {
+          const row = fold.firstElementChild;
+          const btn = row.querySelector("button[aria-controls]");
+          const t = btn.querySelector(".font-extrabold");
+          const lines = Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight));
+          const act = row.children[1];
+          const same = act ? Math.abs(act.getBoundingClientRect().top - btn.getBoundingClientRect().top) < btn.getBoundingClientRect().height : null;
+          return { id: fold.dataset.fold, lines, act: !!act, same };
+        }),
+      ),
+    );
+    await cx.close();
+  }
+  const [ph, pc] = res;
+  const worst = Math.max(...ph.map((x) => x.lines));
+  log("폰(390px) · 글자 「크게」 — 고객 상세 접는 칸 제목이 두 줄을 넘지 않는다 (한 글자씩 접히지 않는다)", ph.length >= 4 && worst <= 2, ph.map((x) => `${x.id}:${x.lines}줄`).join(" "));
+  log("PC(1440px) · 글자 「크게」 — 접는 칸 단추(부위 수정 등)는 제목과 같은 줄", pc.filter((x) => x.act).length >= 2 && pc.filter((x) => x.act).every((x) => x.same && x.lines === 1));
+}
+
 log("자바스크립트 오류 없음", errs.length === 0, errs.slice(0, 2).join(" | "));
 console.log(`   (기준 ${BASE})`);
 await browser.close();
