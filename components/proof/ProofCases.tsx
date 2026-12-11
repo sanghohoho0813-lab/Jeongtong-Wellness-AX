@@ -39,6 +39,7 @@ import { DISCOMFORT_LABELS } from "@/lib/rnd/types";
 import type { CustomerFacts } from "@/lib/scoring/priority";
 import { DEFAULT_CARE_RULES } from "@/lib/types";
 import { todayISO } from "@/lib/utils/date";
+import { careDisplayName as nm } from "@/lib/env/verify-names";
 import { CARE_CASES } from "@/lib/verification/care-fixture";
 import { FIELD_CASES } from "@/lib/verification/field/cases";
 import type { FieldMethod, FieldReport } from "@/lib/verification/field/compare";
@@ -107,7 +108,7 @@ export function Case01({
         <div className="mt-2 flex flex-wrap gap-2">
           {ex.map((x) => (
             <span key={x.code} className="rounded-full bg-card-soft px-3 py-1 text-[0.875rem] font-extrabold text-ink ring-1 ring-stone-line">
-              검증고객 {x.code} · 마지막 방문 {x.e.inputs.sinceLast}일 전
+              {nm(x.code)} · 마지막 방문 {x.e.inputs.sinceLast}일 전
             </span>
           ))}
         </div>
@@ -122,12 +123,12 @@ export function Case01({
                 <ul className="space-y-1" data-legacy-pair>
                   {ex.map((x) => (
                     <li key={x.code} className="flex items-center justify-between gap-2 font-bold text-ink">
-                      검증고객 {x.code} <Call on={sel14(x.code)} />
+                      {nm(x.code)} <Call on={sel14(x.code)} />
                     </li>
                   ))}
                 </ul>
                 <p className="mt-2 break-keep text-[0.875rem] leading-snug text-ink-sub">
-                  두 분을 똑같이 봅니다. 평소 30일마다 오시는 A02 께도 연락하게 되고, 기간을 늘리면 반대로 A01 같은 분을 놓칩니다.
+                  두 분을 똑같이 봅니다. 평소 30일마다 오시는 {nm("A02")} 님께도 연락하게 되고, 기간을 늘리면 반대로 {nm("A01")} 님 같은 분을 놓칩니다.
                 </p>
               </>
             ),
@@ -139,13 +140,13 @@ export function Case01({
                 <ul className="space-y-1" data-improved-pair>
                   {ex.map((x) => (
                     <li key={x.code} className="flex items-center justify-between gap-2 font-bold text-ink">
-                      검증고객 {x.code}
+                      {nm(x.code)}
                       <Call on={x.e.score > 0}>{x.e.score > 0 ? `연락 · ${x.e.score}점` : `아직 · ${x.e.score}점`}</Call>
                     </li>
                   ))}
                 </ul>
                 <p className="mt-2 break-keep text-[0.875rem] leading-snug text-ink-soft">
-                  A01 은 평소 7일마다 오시던 분이라 늦어졌고, A02 는 평소 30일마다라 아직 주기 안입니다.
+                  {nm("A01")} 님은 평소 7일마다 오시던 분이라 늦어졌고, {nm("A02")} 님은 평소 30일마다라 아직 주기 안입니다.
                 </p>
               </>
             ),
@@ -171,7 +172,7 @@ export function Case01({
             ];
             return (
               <dl key={x.code} className="rounded-btn bg-card-soft px-3 py-2.5 ring-1 ring-stone-line">
-                <p className="mb-1 text-[0.875rem] font-extrabold text-ink">검증고객 {x.code}</p>
+                <p className="mb-1 text-[0.875rem] font-extrabold text-ink">{nm(x.code)}</p>
                 {rows.map(([k, v]) => (
                   <div key={k} className="flex items-baseline justify-between gap-3 border-t border-stone-line py-1 first-of-type:border-t-0">
                     <dt className="text-[0.8125rem] text-ink-sub">{k}</dt>
@@ -192,7 +193,7 @@ export function Case01({
           {pair.map((x) => (
             <div key={x.code} className="min-w-0 rounded-btn bg-card-soft p-3 ring-1 ring-stone-line" data-pair={x.code}>
               <p className="mb-2 break-keep text-[0.8125rem] font-bold leading-snug text-ink-sub">
-                <b className="font-mono text-ink">검증고객 {x.code}</b> · {x.purpose}
+                <b className="text-ink">{nm(x.code)}</b> · {x.purpose}
               </p>
               <JudgementPanel facts={x.facts} rules={DEFAULT_CARE_RULES} compact />
             </div>
@@ -202,7 +203,7 @@ export function Case01({
 
       <Step n={5}>
         <div className="grid gap-5 sm:grid-cols-3" data-case01-result>
-          <Big label="같은 14일 · 두 분의 판단 점수" before={String(ex[0].e.score)} sep="·" value={String(ex[1].e.score)} unit="점" sub="A01 연락 · A02 아직" data="pair" />
+          <Big label="같은 14일 · 두 분의 판단 점수" before={String(ex[0].e.score)} sep="·" value={String(ex[1].e.score)} unit="점" sub={`${nm("A01")} 님 연락 · ${nm("A02")} 님 아직`} data="pair" />
           <Big
             label={`시험 A · 가상 고객 ${CARE_CASES.length}명 · 틀린 판단`}
             before={String(errA(bestA))}
@@ -234,7 +235,7 @@ export function Case01({
             { label: "오늘 할 일에 올림", sub: "점수 순서 · 근거 문장 · 할 일 문장" },
             { label: "직원이 연락하고 결과를 남김", sub: "처리완료 · 재방문 예약 · 보류" },
             { label: "방문을 기록하면 다시 계산", sub: "같은 기록으로 판단이 바뀜" },
-            { label: "관리 대상에서 빠짐", sub: `A01 ${ex[0].e.score}점 → 0점` },
+            { label: "관리 대상에서 빠짐", sub: `${nm("A01")} 님 ${ex[0].e.score}점 → 0점` },
           ]}
         />
         <Limits
@@ -242,7 +243,7 @@ export function Case01({
           data="case01"
           items={[
             <>
-              <b>한 번만 오신 분</b>은 평소 주기를 계산하지 못해 놓칩니다 (시험 A 의 {a17.join(" · ")}, 시험 E 에서 놓친{" "}
+              <b>한 번만 오신 분</b>은 평소 주기를 계산하지 못해 놓칩니다 (시험 A 의 {a17.map((c) => `${nm(c)} 님`).join(" · ")}, 시험 E 에서 놓친{" "}
               {comp.all.missed}명 중 {onceMissed.length}명). 판단 공식(엔진)은 이번에 고치지 않았습니다.
             </>,
             <>

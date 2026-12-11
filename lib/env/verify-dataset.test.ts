@@ -10,6 +10,8 @@ import { DEFAULT_CARE_RULES, DEFAULT_SETTINGS } from "@/lib/types";
 import { todayISO } from "@/lib/utils/date";
 import { CARE_CASES, EXPECTED } from "@/lib/verification/care-fixture";
 import { careCustomerId } from "@/lib/verification/care-compare";
+import { seedCustomers } from "@/lib/data/mock/seed";
+import { ALL_VERIFY_NAMES, VERIFY_CARE_NAMES } from "./verify-names";
 
 const today = todayISO();
 const ds = buildVerifyDataset(today);
@@ -40,6 +42,25 @@ describe("검증용 환경 자료", () => {
     expect(ds.settings.ownerName).toBe("검증 원장");
   });
 
+  it("고객 이름은 지어낸 세 글자 이름 — 번호가 아니고, 성이 모두 다르고, 견본 고객과 겹치지 않는다", () => {
+    const names = ds.customers.map((c) => c.name);
+    expect(names.every((n) => /^[가-힣]{3}$/.test(n))).toBe(true);
+    expect(names.some((n) => /검증|시험|고객/.test(n))).toBe(false);
+    expect(new Set(names).size).toBe(names.length);
+    // 자료에서 이름을 가려도(김○○) 누구인지 구별되도록 성이 모두 다르다
+    expect(new Set(names.map((n) => n[0])).size).toBe(names.length);
+    expect([...names].sort()).toEqual([...ALL_VERIFY_NAMES].sort());
+    const seedNames = new Set(seedCustomers.map((c) => c.name));
+    expect(names.filter((n) => seedNames.has(n))).toEqual([]);
+    // 이름만 바뀌고 id 는 시험 번호 그대로 — A01 은 김미경
+    expect(ds.customers.find((c) => c.id === careCustomerId("A01"))?.name).toBe(VERIFY_CARE_NAMES.A01);
+  });
+
+  it("검증 환경은 글자 크기 「크게」 로 열고, 실제 매장 기본값은 그대로", () => {
+    expect(ds.settings.fontScale).toBe("large");
+    expect(DEFAULT_SETTINGS.fontScale).toBe("default");
+  });
+
   it("모든 자료가 검증 매장 하나에 묶이고 id 가 겹치지 않는다", () => {
     const all = [...ds.customers, ...ds.visits, ...ds.memberships];
     expect(all.every((x) => x.branchId === VERIFY_BRANCH_ID)).toBe(true);
@@ -49,7 +70,7 @@ describe("검증용 환경 자료", () => {
     expect(ds.visits.filter((v) => v.customerId.startsWith("test-cus-")).length).toBe(22);
   });
 
-  it("CASE 01 — 검증고객 20명의 판단이 시험 A 의 복합 판단 예상값과 같다", () => {
+  it("CASE 01 — 검증고객(A01~A20) 20명의 판단이 시험 A 의 복합 판단 예상값과 같다", () => {
     const tasks = generateDailyBriefing(factsOf(), DEFAULT_CARE_RULES, []);
     const careIds = new Set(CARE_CASES.map((c) => careCustomerId(c.code)));
     const picked = tasks.filter((t) => careIds.has(t.customerId));

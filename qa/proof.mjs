@@ -13,6 +13,7 @@
  *   → 새 탭은 실제 자료 · 실제 자료로 돌아가면 실제 자료 그대로
  *   → 직원 계정은 /proof 에 못 들어온다 · 폰 폭에서 안 넘친다
  */
+import { readFileSync } from "node:fs";
 import { launch, recorder, go } from "./lib.mjs";
 
 const { log, finish } = recorder("기술 검증 · 검증용 환경 · 판단 과정");
@@ -47,7 +48,9 @@ for (const k of ["A", "B", "C", "D"]) {
 const wrong = async (key) => Number(await p.locator(`[data-method="${key}"] [data-wrong]`).getAttribute("data-wrong"));
 log("시험 A — 복합조건 판단 틀림 1명 · 고정 7일 8명 · 고정 14일 12명", (await wrong("composite")) === 1 && (await wrong("fixed7")) === 8 && (await wrong("fixed14")) === 12,
   `${await wrong("composite")} / ${await wrong("fixed7")} / ${await wrong("fixed14")}`);
-log("복합조건이 놓친 고객(A17)을 숨기지 않는다", /A17/.test(await p.locator("[data-known-gap]").innerText()));
+// 화면은 시험 번호 대신 이름을 쓴다 — 번호 ↔ 이름 표(lib/env/verify-names.ts)에서 A17 의 이름을 읽는다
+const a17Name = readFileSync(new URL("../lib/env/verify-names.ts", import.meta.url), "utf8").match(/A17: "([^"]+)"/)[1];
+log("복합조건이 놓친 고객(A17)을 숨기지 않는다", (await p.locator("[data-known-gap]").innerText()).includes(a17Name), a17Name.slice(0, 1) + "○○");
 log("고객 20명 × 방식 결과표", (await p.locator("[data-case-matrix] tr[data-case]").count()) === 20);
 log("실행 뒤 고친 예상값(A-task)을 밝힌다", /A-task/.test(await p.locator("#expectation-fixes").innerText()));
 const s01 = Number(await p.locator('[data-pair="A01"] [data-judgement]').getAttribute("data-score"));
@@ -112,6 +115,11 @@ log("들어가면 맨 위 띠가 보인다", (await p.locator("[data-verify-bann
 const ver = JSON.parse(await raw(VERIFY));
 log("검증 칸 — 가상 고객 28명(검증고객 20 + 시험고객 8) · 연락처 없음",
   ver.customers.length === 28 && ver.customers.every((c) => c.phone === ""), String(ver.customers.length));
+const a01Name = ver.customers.find((c) => c.id === "test-a-a01").name;
+log("검증 고객 이름은 지어낸 세 글자 이름 (번호 아님) · 서로 다름",
+  ver.customers.every((c) => /^[가-힣]{3}$/.test(c.name)) && new Set(ver.customers.map((c) => c.name)).size === 28);
+log("검증 환경은 글자 크기 「크게」 로 열린다",
+  (await p.evaluate(() => document.documentElement.dataset.fontScale)) === "large" && ver.settings.fontScale === "large");
 log("검증 칸에 실제 대표 이름이 없다", !JSON.stringify(ver).includes(JSON.parse(real0).settings.ownerName) && ver.settings.ownerName === "검증 원장");
 log("실제 자료 칸은 그대로", (await raw(REAL)) === real0);
 log("CASE 01 · 02 · 03 바로가기", (await p.locator("[data-case-links] [data-case-link]").count()) === 3);
@@ -208,7 +216,7 @@ log("제품 연구 기록도 검증 칸에만", JSON.parse(await raw(VERIFY)).rn
 const p2 = await ctx.newPage();
 await go(p2, "/customers", 1000);
 log("새 탭은 실제 자료로 열린다 (띠 없음 · 검증고객 없음)",
-  (await p2.locator("[data-verify-banner]").count()) === 0 && !/검증고객 A01/.test(await p2.evaluate(() => document.body.innerText)));
+  (await p2.locator("[data-verify-banner]").count()) === 0 && !(await p2.evaluate(() => document.body.innerText)).includes(a01Name));
 await p2.close();
 await go(p, "/proof", 900);
 await p.getByRole("button", { name: "실제 자료로 돌아가기" }).click();
@@ -216,7 +224,9 @@ await p.waitForTimeout(900);
 log("돌아가면 띠가 사라지고 실제 자료 칸은 처음 그대로", (await p.locator("[data-verify-banner]").count()) === 0 && (await raw(REAL)) === real0);
 log("검증 칸은 남겨 둔다 (다시 들어가면 이어서)", !!(await raw(VERIFY)));
 await go(p, "/customers", 900);
-log("돌아온 뒤 고객 목록에 검증고객이 없다", !/검증고객 A01/.test(await text()));
+log("돌아온 뒤 고객 목록에 검증고객이 없다", !(await text()).includes(a01Name));
+log("돌아오면 글자 크기도 실제 자료의 설정으로",
+  (await p.evaluate(() => document.documentElement.dataset.fontScale)) === (JSON.parse(real0).settings?.fontScale ?? "default"));
 
 // ── 6. 처음 상태로 ──
 await go(p, "/proof", 900);

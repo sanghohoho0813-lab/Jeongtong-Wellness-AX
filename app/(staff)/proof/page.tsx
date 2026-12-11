@@ -43,6 +43,7 @@ import { CaseMatrix, MethodCompare, SuiteRecordRow } from "@/components/verify/P
 import { useStore } from "@/lib/data/store";
 import { downloadFile } from "@/lib/utils/export";
 import { useToast } from "@/components/ui/toast";
+import { careDisplayName } from "@/lib/env/verify-names";
 import { CARE_CASES } from "@/lib/verification/care-fixture";
 import { careCaseFacts, careCustomerId } from "@/lib/verification/care-compare";
 import {
@@ -197,7 +198,7 @@ export default function ProofPage() {
         data-test-data-banner
         className="rounded-card bg-gold-soft/60 px-4 py-3 text-[0.9375rem] font-bold leading-relaxed text-gold-deep ring-1 ring-gold/30"
       >
-        시험용 가상 자료 — 실제 고객 자료와 분리되어 있습니다. 고객 이름은 「검증고객 A01」 · 「시험고객 01」 처럼 적고
+        시험용 가상 자료 — 실제 고객 자료와 분리되어 있습니다. 고객 이름은 모두 지어낸 이름이고
         연락처는 비워 두었습니다. 여기 숫자는 계산과 판단이 맞게 되는지 확인한 것이지 매장 성과가 아닙니다.
       </p>
 
@@ -332,7 +333,7 @@ export default function ProofPage() {
                 </p>
                 {composite.metrics.missedCodes.map((code) => (
                   <p key={code} className="mt-0.5 text-[0.875rem] leading-relaxed text-ink-soft">
-                    <b className="font-mono">{code}</b> {CARE_CASES.find((c) => c.code === code)?.purpose} — 지금 판단은 방문이 2번
+                    <b>{careDisplayName(code)} 님</b> {CARE_CASES.find((c) => c.code === code)?.purpose} — 지금 판단은 방문이 2번
                     이상일 때만 주기를 봅니다. 실행 전에 예상한 한계이며, 판단 공식은 이번에 고치지 않았습니다.
                   </p>
                 ))}

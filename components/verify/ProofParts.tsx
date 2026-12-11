@@ -13,6 +13,7 @@
 import { Badge } from "@/components/ui";
 import type { MethodResult } from "@/lib/verification/care-compare";
 import type { SuiteRecord } from "@/lib/verification/types";
+import { careDisplayName } from "@/lib/env/verify-names";
 import { CARE_CASES } from "@/lib/verification/care-fixture";
 
 const truth = (code: string) => CARE_CASES.find((c) => c.code === code)!;
@@ -94,7 +95,7 @@ export function CaseMatrix({ methods }: { methods: MethodResult[] }) {
           {CARE_CASES.map((c) => (
             <tr key={c.code} data-case={c.code} className="bg-card-soft text-[0.8125rem]">
               <td className="rounded-l-btn px-2 py-1.5 align-top">
-                <b className="font-mono text-ink">{c.code}</b>
+                <b className="text-ink">{careDisplayName(c.code)}</b>
                 <span className="block max-w-[22rem] text-[0.75rem] leading-snug text-ink-sub">{c.purpose}</span>
               </td>
               <td className="whitespace-nowrap px-2 py-1.5 align-top font-bold">

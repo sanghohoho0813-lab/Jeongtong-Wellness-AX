@@ -22,9 +22,15 @@
  * 날짜를 옮겨도 간격은 그대로라 시험 B · C · D 의 숫자(만족도 평균 · 불편 비율 ·
  * 같은 고객 변화)는 바뀌지 않는다 — verify-dataset.test.ts 가 확인한다.
  *
+ * 화면 이름 · 글자 크기 (2.1 · 2026-12-11)
+ * ---------------------------------------
+ * 고객 이름 자리에는 시험 번호 대신 지어낸 세 글자 이름을 쓴다(verify-names.ts — 번호 ↔ 이름 표).
+ * id · 방문 · 판단 입력은 그대로라 계산 결과는 2.0 과 같다.
+ * 기술설명 자료에 옮겨도 읽히도록 글자 크기는 「크게」 로 연다(설정 → 화면에서 바꿀 수 있음).
+ *
  * 이 자료에 들어가지 않는 것
  * -------------------------
- * - 실제 이름 · 연락처 · 주소. 매장 이름은 「검증 매장」, 직원은 「검증 원장」.
+ * - 실제 이름 · 연락처 · 주소. 고객 이름은 지어낸 이름, 매장 이름은 「검증 매장」, 직원은 「검증 원장」.
  * - 처리 결과 · 시험 결과처럼 **사람이 정할 일**. 오늘 할 일 처리, 새 제안의
  *   승인, 시험 결과 기록은 시연 때 화면에서 직접 한다 (그래야 실제 작동이다).
  */
@@ -34,6 +40,7 @@ import { DEFAULT_SETTINGS } from "@/lib/types";
 import { daysFromToday, diffDays, todayISO, toDateStr } from "@/lib/utils/date";
 import { CARE_CASES } from "@/lib/verification/care-fixture";
 import { careCaseFacts } from "@/lib/verification/care-compare";
+import { VERIFY_CARE_NAMES, VERIFY_SCENARIO_NAMES } from "@/lib/env/verify-names";
 import { joinReactions } from "@/lib/rnd/analysis";
 import { buildSuggestions, planDecision } from "@/lib/rnd/suggest";
 import { changeEntryFor, nextVersionLabel } from "@/lib/rnd/state";
@@ -61,7 +68,7 @@ export const VERIFY_OWNER_ID = "verify-staff-owner";
 export const VERIFY_STAFF_A = "verify-staff-a";
 export const VERIFY_STAFF_B = "verify-staff-b";
 /** 검증용 환경 자료의 판 — 모양을 바꾸면 올린다 (저장된 옛 판은 「처음 상태로」 로 새로 만든다) */
-export const VERIFY_DATASET_VERSION = "2.0";
+export const VERIFY_DATASET_VERSION = "2.1";
 
 // ---------- 날짜 옮기기 ----------
 
@@ -170,6 +177,7 @@ export function buildScenarioPart(today: string = todayISO()): ScenarioPart {
 
   const customers: Customer[] = testCustomers.map((c) => ({
     ...c,
+    name: VERIFY_SCENARIO_NAMES[c.id] ?? c.name,
     branchId: b,
     registeredAt: at(c.registeredAt),
     memo: "제품 반응 시나리오 고객 (검증용 가상 자료)",
@@ -204,8 +212,13 @@ export interface VerifyDataset {
 }
 
 export function buildVerifyDataset(today: string = todayISO()): VerifyDataset {
-  const care = CARE_CASES.map(careCaseFacts).map((f) => ({
-    customer: { ...f.customer, branchId: VERIFY_BRANCH_ID, assignedStaffId: VERIFY_STAFF_A },
+  const care = CARE_CASES.map((c) => ({ code: c.code, f: careCaseFacts(c) })).map(({ code, f }) => ({
+    customer: {
+      ...f.customer,
+      name: VERIFY_CARE_NAMES[code] ?? f.customer.name,
+      branchId: VERIFY_BRANCH_ID,
+      assignedStaffId: VERIFY_STAFF_A,
+    },
     visits: f.visits.map((v) => ({ ...v, branchId: VERIFY_BRANCH_ID })),
     memberships: f.memberships.map((m) => ({ ...m, branchId: VERIFY_BRANCH_ID })),
   }));
@@ -232,6 +245,8 @@ export function buildVerifyDataset(today: string = todayISO()): VerifyDataset {
       ...DEFAULT_SETTINGS,
       branchName: "검증 매장",
       ownerName: "검증 원장",
+      // 자료 화면이 읽히도록 「크게」 — 실제 매장 자료의 기본값(DEFAULT_SETTINGS)은 그대로
+      fontScale: "large",
     },
     rnd: scenario.rnd,
     verifyDataset: {
